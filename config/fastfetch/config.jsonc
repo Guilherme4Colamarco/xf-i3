@@ -1,101 +1,146 @@
-// fastfetch: layout minimalista para o setup CachyOS · XFCE + i3 (X11).
-// As cores usam a paleta ANSI do terminal, que o iris-wall gera a partir do
-// wallpaper (blue = accent, cyan = secundária, white = dim, default = fg).
+// fastfetch: floating-pill layout inspired by the Starship "mythos" prompt
+// (config/starship.toml), pairing Mythos pill colors with the CachyOS setup.
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
     "type": "builtin",
     "source": "CachyOS_small",
     "color": {
-      "1": "blue",
-      "2": "cyan"
+      "1": "38;2;236;167;91",
+      "2": "38;2;112;194;163"
     },
     "padding": {
-      "top": 1,
+      "top": 4,
       "left": 2,
       "right": 3
     }
   },
   "display": {
     "separator": "  ",
-    "key": {
-      "width": 8
-    },
     "color": {
-      "keys": "blue",
       "title": "default",
-      "separator": "white"
+      "separator": "38;2;85;79;79"
     },
     "percent": {
       "type": 9,
       "color": {
-        "green": "green",
-        "yellow": "yellow",
-        "red": "red"
+        "green": "38;2;112;194;163",
+        "yellow": "38;2;236;167;91",
+        "red": "38;2;230;69;83"
+      }
+    },
+    "temp": {
+      "color": {
+        "green": "38;2;112;194;163",
+        "yellow": "38;2;236;167;91",
+        "red": "38;2;230;69;83"
       }
     }
   },
   "modules": [
     {
       "type": "title",
-      "format": "{#1;title}{user-name}{#}{#separator}@{#}{#1;title}{host-name}{#}"
+      "format": "{#38;2;35;37;46}{#1;38;2;236;167;91;48;2;35;37;46} 󰀄 {user-name} {#}{#38;2;35;37;46}{#} {#38;2;26;39;45}{#1;38;2;112;194;163;48;2;26;39;45} 󰌢 {host-name} {#}{#38;2;26;39;45}{#}"
     },
     {
-      "type": "separator",
-      "string": "─"
+      "type": "custom",
+      "format": "{#1;38;2;236;167;91}λ {#}{#38;2;85;79;79}────────────────────────────────────────────────────────{#}"
     },
     {
       "type": "os",
-      "key": "os"
+      "key": "{#38;2;35;37;46}{#1;38;2;236;167;91;48;2;35;37;46} 󰣇 os     {#}{#38;2;35;37;46}{#}",
+      "format": "{pretty-name} ({arch})"
     },
     {
       "type": "kernel",
-      "key": "kernel",
+      "key": "{#38;2;35;37;46}{#1;38;2;236;167;91;48;2;35;37;46}  kernel {#}{#38;2;35;37;46}{#}",
       "format": "{release}"
     },
     {
+      "type": "packages",
+      "key": "{#38;2;35;37;46}{#1;38;2;236;167;91;48;2;35;37;46} 󰏗 pkgs   {#}{#38;2;35;37;46}{#}"
+    },
+    {
+      "type": "uptime",
+      "key": "{#38;2;35;37;46}{#1;38;2;236;167;91;48;2;35;37;46} 󰔚 up     {#}{#38;2;35;37;46}{#}",
+      "format": "{?days}{days}d {?}{?hours}{hours}h {?}{minutes}m"
+    },
+    {
+      "type": "de",
+      "key": "{#38;2;26;39;45}{#1;38;2;112;194;163;48;2;26;39;45} 󰕮 de     {#}{#38;2;26;39;45}{#}",
+      "format": "{pretty-name} {version}"
+    },
+    {
       "type": "wm",
-      "key": "wm",
-      "format": "{pretty-name} ({protocol-name})"
+      "key": "{#38;2;26;39;45}{#1;38;2;112;194;163;48;2;26;39;45} 󰖲 wm     {#}{#38;2;26;39;45}{#}",
+      "format": "{pretty-name} {version} ({protocol-name})"
+    },
+    {
+      "type": "theme",
+      "key": "{#38;2;26;39;45}{#1;38;2;112;194;163;48;2;26;39;45} 󰉼 theme  {#}{#38;2;26;39;45}{#}"
     },
     {
       "type": "shell",
-      "key": "shell",
+      "key": "{#38;2;26;39;45}{#1;38;2;112;194;163;48;2;26;39;45} 󰆍 shell  {#}{#38;2;26;39;45}{#}",
       "format": "{pretty-name} {version}"
     },
     {
       "type": "terminal",
-      "key": "term",
+      "key": "{#38;2;26;39;45}{#1;38;2;112;194;163;48;2;26;39;45} 󰞷 term   {#}{#38;2;26;39;45}{#}",
       "format": "{pretty-name}"
     },
     {
-      "type": "packages",
-      "key": "pkgs"
+      "type": "editor",
+      "key": "{#38;2;26;39;45}{#1;38;2;112;194;163;48;2;26;39;45}  edit   {#}{#38;2;26;39;45}{#}",
+      "format": "{name} {version}"
     },
+    "break",
     {
       "type": "cpu",
-      "key": "cpu",
-      "format": "{name} ({cores-logical})"
+      "key": "{#38;2;43;30;34}{#1;38;2;226;123;117;48;2;43;30;34}  cpu    {#}{#38;2;43;30;34}{#}",
+      "temp": true,
+      "format": "{name} ({cores-logical}) @ {freq-max} · {temperature}"
     },
     {
       "type": "gpu",
-      "key": "gpu",
-      "detectionMethod": "pci",
-      "format": "{name}"
+      "key": "{#38;2;43;30;34}{#1;38;2;226;123;117;48;2;43;30;34} 󰢮 gpu    {#}{#38;2;43;30;34}{#}",
+      "driverSpecific": true,
+      "temp": true,
+      "format": "{name} ({dedicated-used} / {dedicated-total}) · {temperature}"
     },
     {
       "type": "memory",
-      "key": "mem",
+      "key": "{#38;2;43;30;34}{#1;38;2;226;123;117;48;2;43;30;34} 󰍛 mem    {#}{#38;2;43;30;34}{#}",
       "format": "{used} / {total} ({percentage})"
     },
     {
-      "type": "uptime",
-      "key": "up",
-      "format": "{?days}{days}d {?}{?hours}{hours}h {?}{minutes}m"
+      "type": "disk",
+      "key": "{#38;2;43;30;34}{#1;38;2;226;123;117;48;2;43;30;34} 󰋊 disk   {#}{#38;2;43;30;34}{#}",
+      "folders": "/",
+      "format": "{size-used} / {size-total} ({size-percentage}) · {filesystem}"
+    },
+    {
+      "type": "display",
+      "key": "{#38;2;43;30;34}{#1;38;2;226;123;117;48;2;43;30;34} 󰍹 disp   {#}{#38;2;43;30;34}{#}",
+      "format": "{width}x{height} @ {refresh-rate} Hz ({inch}\")"
+    },
+    {
+      "type": "localip",
+      "key": "{#38;2;35;37;46}{#1;38;2;236;167;91;48;2;35;37;46} 󰩟 ip     {#}{#38;2;35;37;46}{#}",
+      "showIpv4": true,
+      "showIpv6": false,
+      "compact": false,
+      "format": "{ipv4} ({ifname})"
+    },
+    {
+      "type": "wifi",
+      "key": "{#38;2;35;37;46}{#1;38;2;236;167;91;48;2;35;37;46} 󰖩 wifi   {#}{#38;2;35;37;46}{#}",
+      "format": "{ssid} · {band} GHz ({signal-quality})"
     },
     "break",
     {
       "type": "colors",
+      "key": "{#38;2;26;39;45}{#1;38;2;112;194;163;48;2;26;39;45}  colors {#}{#38;2;26;39;45}{#}",
       "symbol": "circle"
     }
   ]

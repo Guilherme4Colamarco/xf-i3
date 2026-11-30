@@ -31,6 +31,8 @@ This directory is not a git repository.
 ## Gotchas
 
 - Machine-specific values are hardcoded: `/home/geko/...` in the `.desktop` files, DP-0 1920x1080@165 Hz and DPI 125 (scale 1.3) in `xfce/xfconf/{displays,xsettings}.xml`, DDC bus 3 in `brilho`. Keep these in mind before generalizing.
+- `~/.config/xfce4/panel` and `~/.config/xfce4/xfconf/xfce-perchannel-xml` are symlinks into `~/rice/xfce/`, so that dir is the live XFCE config, not just a snapshot. Never `rm -rf` it (`salvar-xfce.sh` used to, and wiped the panel and xfconf channels). A deleted channel file also makes `xfconfd` lose that channel when it restarts.
+- xfwm4 keeps only one key per action in `xfwm4/custom` shortcuts; a second key for the same action silently stops working.
 - i3 font size relies on `Xft.dpi` published by `xfsettingsd`, not on i3 settings.
 - picom: the "glass" opacity (0.92 + blur) for GTK apps and the floating-only shadows/corners are rules in `config/picom/picom.conf`; reload with `pkill -USR1 -x picom`.
 - `config/kitty/kitty.conf` includes `current-font.conf` (separate file so font changes can reload via SIGUSR1) and an optional `user.conf` that is never shipped.

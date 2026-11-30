@@ -88,18 +88,26 @@ mkdir -p "$CACHE"
 exec 9>"$CACHE/.lock"
 flock -n 9 || die "já tem um iris-wall rodando"
 
-# 1. wallpaper (feh para o i3; xfdesktop quando estiver ativo no xfwm4)
-if command -v feh >/dev/null; then
+# 1. Apply the wallpaper to the desktop that actually draws it.
+if pgrep -u "$UID" -x xfdesktop >/dev/null; then
+    workspace_count=$(xprop -root -notype _NET_NUMBER_OF_DESKTOPS |
+        awk '/= [0-9]+$/ { print $NF }')
+    [[ "$workspace_count" =~ ^[1-9][0-9]*$ ]] || workspace_count=1
+    monitors=$(xrandr --listactivemonitors |
+        awk 'NR > 1 { for (i = 4; i <= NF; i++) if ($i != "none") print $i }')
+    [[ -n "$monitors" ]] || die "nenhum monitor ativo encontrado para o xfdesktop"
+
+    while IFS= read -r monitor; do
+        for ((workspace = 0; workspace < workspace_count; workspace++)); do
+            backdrop="/backdrop/screen0/monitor$monitor/workspace$workspace"
+            xfconf-query -c xfce4-desktop -p "$backdrop/last-image" -n -t string -s "$img"
+            xfconf-query -c xfce4-desktop -p "$backdrop/image-style" -n -t int -s 5
+        done
+    done <<< "$monitors"
+elif command -v feh >/dev/null; then
     feh --no-fehbg --bg-fill "$img"
 else
     echo "iris-wall: feh não instalado, só as cores serão aplicadas" >&2
-fi
-if command -v xfconf-query >/dev/null; then
-    while IFS= read -r prop; do
-        [[ -n "$prop" ]] || continue
-        xfconf-query -c xfce4-desktop -p "$prop" -s "$img" 2>/dev/null || true
-        xfconf-query -c xfce4-desktop -p "${prop%/last-image}/image-style" -n -t int -s 5 2>/dev/null || true
-    done < <(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep '/last-image$' || true)
 fi
 printf '%s\n' "$img" > "$STATE"
 
@@ -218,6 +226,10 @@ pkill -USR1 -x kitty 2>/dev/null || true
 # variáveis universais: todo fish aberto troca de cor na hora
 command -v fish >/dev/null && fish -c "source $CACHE/colors.fish" || true
 mkdir -p "$HOME/.config/btop/themes" && install -m 644 "$CACHE/btop.theme" "$HOME/.config/btop/themes/iris.theme"
+# oxwm: separate colors file (config.lua does require("colors")); applies after Mod+Shift+R
+mkdir -p "$HOME/.config/oxwm" && install -m 644 "$CACHE/oxwm-colors.lua" "$HOME/.config/oxwm/colors.lua"
+# awesome: live reload on manual wallpaper/theme change (skip during --restore to avoid login loops)
+[[ "$action" != "restore" ]] && pgrep -u "$UID" -x awesome >/dev/null && awesome-client 'awesome.restart()' >/dev/null 2>&1 || true
 # overview (skippy-xd): cores ao vivo se o daemon estiver rodando
 mkdir -p "$HOME/.config/skippy-xd" && install -m 644 "$CACHE/skippy-xd.rc" "$HOME/.config/skippy-xd/skippy-xd.rc"
 if command -v skippy-xd >/dev/null && pgrep -f 'skippy-xd --start-daemon' >/dev/null; then

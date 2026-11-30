@@ -16,12 +16,13 @@ fi
 export RICE_WM="$WM"
 
 if [[ "$WM" == "xfwm4" ]]; then
-    # ensure xfwm4 compositor is off (picom handles compositing) and 4 clean workspaces
+    # ensure xfwm4 compositor is off (picom handles compositing) and 10 clean workspaces (like i3: 1-9 + "livre")
     if command -v xfconf-query >/dev/null; then
         xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s false 2>/dev/null || true
-        xfconf-query -c xfwm4 -p /general/workspace_count -n -t int -s 4 2>/dev/null || true
+        xfconf-query -c xfwm4 -p /general/workspace_count -n -t int -s 10 2>/dev/null || true
         xfconf-query -c xfwm4 -p /general/workspace_names -n --force-array \
-            -t string -s "1" -t string -s "2" -t string -s "3" -t string -s "4" 2>/dev/null || true
+            -t string -s "1" -t string -s "2" -t string -s "3" -t string -s "4" -t string -s "5" \
+            -t string -s "6" -t string -s "7" -t string -s "8" -t string -s "9" -t string -s "livre" 2>/dev/null || true
     fi
 
     # desktop (icons + right-click menu)

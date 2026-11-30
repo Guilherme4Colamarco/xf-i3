@@ -102,6 +102,38 @@ In addition to **XFCE + i3** (default), the rice also supports **XFCE + xfwm4** 
 - **Via LightDM (login):** choose **Xfce + xfwm4** on the login screen (`xsessions/xfce-xfwm4.desktop`).
 - **Via terminal:** `rice-wm-switch xfwm4` (or `rice-wm-switch i3` / `rice-wm-switch status`) sets which WM the default **Xfce Session** launches on the next login.
 - Under `xfwm4`: `picom` uses `config/picom/picom-xfwm4.conf`, `sxhkd` loads `config/xfwm4/sxhkdrc` with the same app shortcuts (`Super+Return`, `Super+e`, `Super+d`, `Super+Shift+b`, `Super+Tab`, brightness, etc.), `xfdesktop` manages the desktop, and `iris-wall` updates both the wallpaper and a flat theme for the `xfwm4` titlebar.
+- Window and workspace keys in `xfwm4` live in the xfconf `xfwm4/custom` shortcuts (snapshot in `xfce/xfconf/xfce4-keyboard-shortcuts.xml`), mirroring i3 where `xfwm4` can:
+
+  | Key | Action |
+  |---|---|
+  | `Super+h j k l` | tile window left / bottom / top / right |
+  | `Super+Shift+h j k l` | move window |
+  | `Super+q` | close window |
+  | `Super+f` / `Super+m` | fullscreen / maximize |
+  | `Super+r` | resize with the keyboard |
+  | `Super+Shift+w` | minimize (Alt+Tab brings it back) |
+  | `Super+1..9`, `Super+0` | workspace 1..9 / 10 ("livre"); `rice-wm` sets 10 workspaces |
+  | `Super+Shift+1..9`, `Super+Shift+0` | send window to workspace N |
+  | `Super+,` / `Super+.` | previous / next workspace |
+  | `Super+Shift+,` / `Super+Shift+.` | send window to previous / next workspace |
+  | `Super+Shift+r` | restart xfwm4 (`sxhkd`) |
+  | `Print`, `Shift+Print`, `Alt+Print` | screenshot of screen / region / window, straight to the clipboard |
+
+  **xfwm4 keeps only one key per action**: if two keys point to the same action (say `Super+1` and `Ctrl+F1` for `workspace_1_key`), one of them silently stops working. Keep a single key per action. There is no floating toggle, tabbed/stacking layouts, or incremental resize in `xfwm4`.
+
+## AwesomeWM (standalone X11 session)
+
+The installer also links `config/awesome/` to `~/.config/awesome`; it does
+not change the default XFCE session. Install AwesomeWM separately with your
+distribution's package manager, then choose **Awesome** at login. The current
+config includes the per-monitor sidebar (toggle with `Super+b`), Iris colors,
+and the vendored scrolling, tree, Bling, and Lain layouts. The existing
+`rice-picom`, `iris-wall`, and `brilho` helpers are linked by the same installer.
+
+The optional 165 Hz startup setting targets `DP-0` in
+`config/awesome/autostart.lua`; adjust it for different hardware. The
+`--packages` flag is Arch-specific, and the Nix/Home Manager modules still
+configure XFCE + i3, not AwesomeWM.
 
 ## Backups
 

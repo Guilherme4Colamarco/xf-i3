@@ -21,6 +21,9 @@
     <property name="plugin-6" type="string" value="systray">
       <property name="square-icons" type="bool" value="true"/>
       <property name="known-legacy-items" type="array">
+        <value type="string" value="conexão de rede wi-fi “v.melo_ext” ativa: v.melo_ext (70%)"/>
+        <value type="string" value="conexão de rede wi-fi “v.melo_ext” ativa: v.melo_ext (71%)"/>
+        <value type="string" value="clipman"/>
         <value type="string" value="steam"/>
         <value type="string" value="conexão de rede wi-fi “v.melo_ext” ativa: v.melo_ext (77%)"/>
         <value type="string" value="conexão de rede wi-fi “v.melo_ext” ativa: v.melo_ext (78%)"/>
@@ -37,6 +40,14 @@
         <value type="string" value="conexão de rede wi-fi “v.melo_ext” ativa: v.melo_ext (84%)"/>
       </property>
       <property name="known-items" type="array">
+        <value type="string" value="Hermes_status_icon_1"/>
+        <value type="string" value="zapfast"/>
+        <value type="string" value="QtScrcpy"/>
+        <value type="string" value="xiE_oPgO_q"/>
+        <value type="string" value="heroic_status_icon_1"/>
+        <value type="string" value="hydralauncher_status_icon_1"/>
+        <value type="string" value="proton.vpn.app.gtk"/>
+        <value type="string" value="obs"/>
         <value type="string" value="Antigravity_status_icon_1"/>
         <value type="string" value="steam"/>
         <value type="string" value="blueman"/>
@@ -51,6 +62,10 @@
     </property>
     <property name="plugin-8" type="string" value="clock">
       <property name="mode" type="uint" value="2"/>
+      <property name="digital-date-font" type="string" value="Sans 12"/>
+      <property name="show-week-numbers" type="bool" value="false"/>
+      <property name="digital-layout" type="uint" value="3"/>
+      <property name="digital-time-font" type="string" value="Sans 16"/>
     </property>
     <property name="plugin-9" type="string" value="separator">
       <property name="style" type="uint" value="0"/>
@@ -81,7 +96,7 @@
     </property>
     <property name="plugin-20" type="string" value="pulseaudio">
       <property name="enable-keyboard-shortcuts" type="bool" value="true"/>
-      <property name="known-players" type="string" value="ChatGPT;Helium"/>
+      <property name="known-players" type="string" value="ChatGPT;Helium;hydralauncher;mpv;Thorium"/>
     </property>
     <property name="plugin-1" type="string" value="applicationsmenu"/>
     <property name="plugin-21" type="string" value="genmon">

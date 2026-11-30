@@ -15,6 +15,7 @@ R="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 # source (in rice)                             destination (in home)
 LINKS=(
   "config/i3/config                           .config/i3/config"
+  "config/awesome                             .config/awesome"
   "config/picom/picom.conf                    .config/picom/picom.conf"
   "config/picom/picom-xfwm4.conf              .config/picom/picom-xfwm4.conf"
   "config/xfwm4/sxhkdrc                       .config/xfwm4/sxhkdrc"

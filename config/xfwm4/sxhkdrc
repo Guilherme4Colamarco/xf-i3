@@ -34,16 +34,16 @@ super + shift + Tab
 
 # brilho do monitor (DDC/CI)
 super + ctrl + minus
-    ~/.local/bin/brilho -10
+    ~/.local/bin/brilho down
 
 super + ctrl + equal
-    ~/.local/bin/brilho +10
+    ~/.local/bin/brilho up
 
 super + ctrl + shift + minus
-    ~/.local/bin/brilho -2
+    ~/.local/bin/brilho down 2
 
 super + ctrl + shift + equal
-    ~/.local/bin/brilho +2
+    ~/.local/bin/brilho up 2
 
 # bloquear e sair/desligar
 super + Escape
@@ -52,12 +52,15 @@ super + Escape
 super + shift + e
     xfce4-session-logout
 
-# screenshots
-Print
-    xfce4-screenshooter
+# brightness keys
+XF86MonBrightnessDown
+    ~/.local/bin/brilho down
 
-shift + Print
-    xfce4-screenshooter -r
+XF86MonBrightnessUp
+    ~/.local/bin/brilho up
 
-alt + Print
-    xfce4-screenshooter -w
+# restart xfwm4 (like $mod+Shift+r in i3)
+super + shift + r
+    xfwm4 --replace
+
+# screenshots (Print, Shift+Print, Alt+Print live in xfconf, copying to the clipboard)

@@ -1,6 +1,6 @@
 [Default Applications]
-x-scheme-handler/http=xfce4-web-browser.desktop
-x-scheme-handler/https=xfce4-web-browser.desktop
+x-scheme-handler/http=helium.desktop
+x-scheme-handler/https=helium.desktop
 text/html=helium.desktop
 inode/directory=thunar.desktop
 x-scheme-handler/chrome=zen.desktop
