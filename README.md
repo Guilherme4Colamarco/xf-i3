@@ -32,6 +32,8 @@ XFCE configs are the exception: XFCE itself rewrites those files, so `xfce/` is 
 | `xfce/` | copy of XFCE configs: panel, DPI/theme, monitor, i3 session, shortcuts, notifications, Thunar, default apps |
 | `pacotes.txt`, `pacotes-aur.txt` | packages required by the rice |
 | `instalar.sh`, `salvar-xfce.sh` | install the rice in place / update the XFCE copy |
+| `links.txt` | source→destination table shared by `instalar.sh` and Home Manager |
+| `hm-setup.sh`, `distros/` | Home Manager setup for Arch/Debian/Fedora/Void/Alpine (see `nix/README.md`) |
 | `flake.nix`, `nix/` | NixOS port (flake with NixOS + Home Manager modules, packages, and example) |
 
 ## Keybindings (Super = Windows key)

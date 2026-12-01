@@ -15,6 +15,8 @@ local font = beautiful.tabbar_font or beautiful.font or "Hack 15"
 local size = beautiful.tabbar_size or 20
 local position = beautiful.tabbar_position or "top"
 
+local name_handlers = setmetatable({}, { __mode = "k" })
+
 local function create(c, focused_bool, buttons, inactive_bool)
     local flexlist = wibox.layout.flex.horizontal()
     local title_temp = c.name or c.class or "-"
@@ -34,14 +36,20 @@ local function create(c, focused_bool, buttons, inactive_bool)
         .. "'>"
         .. title_temp
         .. "</span>"
-    c:connect_signal("property::name", function(_)
-        local title_temp = c.name or c.class or "-"
+    -- create() runs on every arrange: drop the previous title handler for this
+    -- client instead of stacking a new one each time (and escape the title).
+    if name_handlers[c] then
+        c:disconnect_signal("property::name", name_handlers[c])
+    end
+    name_handlers[c] = function(_)
+        local title = gears.string.xml_escape(c.name or c.class or "-")
         text_temp.markup = "<span foreground='"
             .. fg_temp
             .. "'>"
-            .. title_temp
+            .. title
             .. "</span>"
-    end)
+    end
+    c:connect_signal("property::name", name_handlers[c])
     local wid_temp = wibox.widget({
         text_temp,
         buttons = buttons,

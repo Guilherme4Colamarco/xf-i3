@@ -1,0 +1,15 @@
+# Debian / Ubuntu session + GUI packages (apt). Names not verified on every release.
+# Terminal CLI tools, fonts, iris-colors: use rice.generic.cliFromNix / nixPackages.
+awesome
+picom
+rofi
+kitty
+feh
+jq
+libnotify-bin
+xfce4-notifyd
+thunar
+network-manager-gnome
+xfce4-clipman
+xfce4-screensaver
+lightdm

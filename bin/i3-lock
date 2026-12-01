@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# i3-lock: locks the screen with i3lock using the current iris background color.
+# Falls back to xflock4 if i3lock is not installed.
+set -euo pipefail
+
+if command -v i3lock >/dev/null 2>&1; then
+    bg="1b1a23"
+    if [[ -f "$HOME/.cache/iris/colors.json" ]] && command -v jq >/dev/null 2>&1; then
+        c="$(jq -r '.bg // empty' "$HOME/.cache/iris/colors.json" | tr -d '#')"
+        [[ "$c" =~ ^[0-9a-fA-F]{6}$ ]] && bg="$c"
+    fi
+    exec i3lock -c "$bg"
+elif command -v xflock4 >/dev/null 2>&1; then
+    exec xflock4
+elif command -v xfce4-screensaver-command >/dev/null 2>&1; then
+    exec xfce4-screensaver-command --lock
+fi

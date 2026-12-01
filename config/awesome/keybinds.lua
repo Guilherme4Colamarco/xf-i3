@@ -21,8 +21,21 @@ end
 function M.setup(modkey, terminal, menus, L)
 	L = L or {}
 	local scrolling, treetile = L.scrolling, L.treetile
+	-- The screen keys act on: the focused client's screen, else the one under the mouse
+	-- (awful.screen.focused() alone is always the mouse screen, while the treetile/scrolling
+	-- helpers act on the focused client's screen).
+	local function cur_screen()
+		return client.focus and client.focus.screen or awful.screen.focused()
+	end
 	local function cur_layout()
-		return awful.layout.get(awful.screen.focused())
+		return awful.layout.get(cur_screen())
+	end
+	-- awful.layout.set(l) uses the mouse screen and errors when no tag is selected
+	local function set_layout(l)
+		local t = cur_screen().selected_tag
+		if t and l then
+			awful.layout.set(l, t)
+		end
 	end
 	-- hjkl: no scrolling h/l andam pela faixa de colunas; nos demais, por direção
 	local function vim_focus(dir)
@@ -31,7 +44,7 @@ function M.setup(modkey, terminal, menus, L)
 		elseif cur_layout() == L.bling.mstab and (dir == "down" or dir == "up") and client.focus and not client.focus.floating then
 			awful.client.focus.byidx(dir == "down" and 1 or -1)
 		else
-			awful.client.focus.bydirection(dir)
+			awful.client.focus.global_bydirection(dir)
 		end
 		if client.focus then
 			client.focus:raise()
@@ -42,6 +55,9 @@ function M.setup(modkey, terminal, menus, L)
 			scrolling.swap(dir == "right" and 1 or -1)
 		elseif cur_layout() == L.bling.mstab and (dir == "down" or dir == "up") then
 			awful.client.swap.byidx(dir == "down" and 1 or -1)
+		elseif screen.count() == 1 then
+			-- global_bydirection ends with awful.screen.focus(), which warps the pointer
+			awful.client.swap.bydirection(dir)
 		else
 			awful.client.swap.global_bydirection(dir)
 		end
@@ -222,8 +238,8 @@ function M.setup(modkey, terminal, menus, L)
 				awful.tag.incmwfact(-0.05)
 			end
 		end, {
-			description = "diminuir master",
-			group = "layout",
+			description = "redimensionar largura ← (vim)",
+			group = "vim",
 		}),
 		awful.key({ modkey }, "Left", function()
 			if treetile and cur_layout() == treetile then
@@ -242,8 +258,8 @@ function M.setup(modkey, terminal, menus, L)
 				awful.tag.incmwfact(0.05)
 			end
 		end, {
-			description = "aumentar master",
-			group = "layout",
+			description = "redimensionar largura → (vim)",
+			group = "vim",
 		}),
 		awful.key({ modkey }, "Right", function()
 			if treetile and cur_layout() == treetile then
@@ -298,13 +314,13 @@ function M.setup(modkey, terminal, menus, L)
 			group = "layout",
 		}),
 		awful.key({ modkey }, "f", function()
-			awful.layout.set(awful.layout.suit.floating)
+			set_layout(awful.layout.suit.floating)
 		end, {
 			description = "layout flutuante",
 			group = "layout",
 		}),
 		awful.key({ modkey }, "c", function()
-			awful.layout.set(awful.layout.suit.tile)
+			set_layout(awful.layout.suit.tile)
 		end, {
 			description = "layout tiling",
 			group = "layout",
@@ -357,35 +373,35 @@ function M.setup(modkey, terminal, menus, L)
 			if treetile and cur_layout() == treetile then
 				treetile.resize_vertical(0.05)
 			else
-				awful.client.incwfact(-0.05)
+				awful.client.incwfact(0.05)
 			end
 		end, { description = "aumentar altura (vim)", group = "vim" }),
 		awful.key({ modkey, "Control" }, "k", function()
 			if treetile and cur_layout() == treetile then
 				treetile.resize_vertical(-0.05)
 			else
-				awful.client.incwfact(0.05)
+				awful.client.incwfact(-0.05)
 			end
 		end, { description = "reduzir altura (vim)", group = "vim" }),
 
 		-- Custom layouts: direct selection
 		awful.key({ modkey }, "o", function()
-			awful.layout.set(scrolling)
+			set_layout(scrolling)
 		end, { description = "layout scrolling (estilo niri)", group = "layouts extra" }),
 		awful.key({ modkey }, "y", function()
-			awful.layout.set(treetile)
+			set_layout(treetile)
 		end, { description = "layout treetile (estilo i3/bspwm)", group = "layouts extra" }),
 		awful.key({ modkey }, "z", function()
-			awful.layout.set(L.bling.centered)
+			set_layout(L.bling.centered)
 		end, { description = "layout centered (bling)", group = "layouts extra" }),
 		awful.key({ modkey }, "g", function()
-			awful.layout.set(L.bling.mstab)
+			set_layout(L.bling.mstab)
 		end, { description = "layout mstab (master + abas)", group = "layouts extra" }),
 		awful.key({ modkey, "Control" }, "g", function()
-			awful.layout.set(L.lain.cascade)
+			set_layout(L.lain.cascade)
 		end, { description = "layout cascade (lain)", group = "layouts extra" }),
 		awful.key({ modkey, "Shift" }, "g", function()
-			awful.layout.set(L.lain.cascade.tile)
+			set_layout(L.lain.cascade.tile)
 		end, { description = "layout cascade tile (lain)", group = "layouts extra" }),
 
 		-- Scrolling (niri): colunas
@@ -396,21 +412,31 @@ function M.setup(modkey, terminal, menus, L)
 			scrolling.swap(1)
 		end, { description = "mover coluna p/ direita (scrolling)", group = "scrolling" }),
 		awful.key({ modkey, "Control" }, "Left", function()
-			scrolling.step_width(nil, -0.1)
+			if cur_layout() == scrolling then
+				scrolling.step_width(nil, -0.1)
+			end
 		end, { description = "estreitar coluna (scrolling)", group = "scrolling" }),
 		awful.key({ modkey, "Control" }, "Right", function()
-			scrolling.step_width(nil, 0.1)
+			if cur_layout() == scrolling then
+				scrolling.step_width(nil, 0.1)
+			end
 		end, { description = "alargar coluna (scrolling)", group = "scrolling" }),
 		awful.key({ modkey, "Control" }, "o", function()
-			scrolling.cycle_width()
+			if cur_layout() == scrolling then
+				scrolling.cycle_width()
+			end
 		end, { description = "ciclar largura 85%/100%/50% (scrolling)", group = "scrolling" }),
 
 		-- Treetile: divisões manuais
 		awful.key({ modkey, "Control" }, "backslash", function()
-			treetile.vertical()
+			if cur_layout() == treetile then
+				treetile.vertical()
+			end
 		end, { description = "próxima divisão lado a lado (treetile)", group = "treetile" }),
 		awful.key({ modkey, "Control" }, "slash", function()
-			treetile.horizontal()
+			if cur_layout() == treetile then
+				treetile.horizontal()
+			end
 		end, { description = "próxima divisão empilhada (treetile)", group = "treetile" }),
 		awful.key({ modkey, "Control" }, "r", function()
 			if cur_layout() == treetile and client.focus then
@@ -423,9 +449,15 @@ function M.setup(modkey, terminal, menus, L)
 			end
 		end, { description = "trocar os dois lados da divisão (treetile)", group = "treetile" }),
 		awful.key({ modkey, "Control" }, "Up", function()
+			if cur_layout() ~= treetile then
+				return
+			end
 			treetile.resize_vertical(-0.05)
 		end, { description = "reduzir altura (treetile)", group = "treetile" }),
 		awful.key({ modkey, "Control" }, "Down", function()
+			if cur_layout() ~= treetile then
+				return
+			end
 			treetile.resize_vertical(0.05)
 		end, { description = "aumentar altura (treetile)", group = "treetile" }),
 

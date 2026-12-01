@@ -1,0 +1,50 @@
+# Fallback i3status config (~/.config/i3status/config).
+# When iris has run, i3bar uses ~/.cache/iris/i3status.conf for dynamic palette colors.
+
+general {
+        output_format = "i3bar"
+        colors = true
+        interval = 5
+}
+
+order += "wireless _first_"
+order += "ethernet _first_"
+order += "disk /"
+order += "memory"
+order += "cpu_usage"
+order += "volume master"
+order += "tztime local"
+
+wireless _first_ {
+        format_up = "W: %essid (%quality)"
+        format_down = ""
+}
+
+ethernet _first_ {
+        format_up = "E: %ip"
+        format_down = ""
+}
+
+disk "/" {
+        format = "SSD %avail"
+}
+
+memory {
+        format = "RAM %used"
+        threshold_degraded = "10%"
+        format_degraded = "RAM %free"
+}
+
+cpu_usage {
+        format = "CPU %usage"
+}
+
+volume master {
+        format = "VOL %volume"
+        format_muted = "VOL muted (%volume)"
+        device = "pulse"
+}
+
+tztime local {
+        format = "%a %d/%m %H:%M"
+}

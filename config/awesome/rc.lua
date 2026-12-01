@@ -8,6 +8,11 @@ local wibox = require("wibox")
 local beautiful = require("beautiful")
 local naughty = require("naughty")
 local dpi = beautiful.xresources.apply_dpi
+local GLib = require("lgi").GLib
+
+-- awesome inherits SHELL=/usr/bin/fish; every with_shell/easy_async_with_shell command here
+-- (autostart, keybinds, bar) is POSIX sh syntax, which fish rejects.
+awful.util.shell = "/bin/sh"
 
 -- Error handling (startup + runtime via built-in naughty)
 if awesome.startup_errors then
@@ -54,6 +59,100 @@ naughty.config.presets.critical.fg = colors.fg
 naughty.config.presets.critical.border_color = colors.red
 naughty.config.presets.low.border_color = colors.dim
 
+-- naughty 4.3 only resolves icon *names* (notify-send -i display-brightness-symbolic) in
+-- /usr/share/pixmaps and logs a traceback per notification otherwise. Resolve them through
+-- the XFCE icon theme and its Inherits chain; "-symbolic" icons are tinted with the theme fg.
+do
+	local home = os.getenv("HOME") or ""
+	local roots = { home .. "/.local/share/icons/", home .. "/.icons/", "/usr/share/icons/" }
+	local icon_dirs, icon_cache = nil, {}
+
+	local function current_icon_theme()
+		local f = io.open(home .. "/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml")
+		if not f then
+			return "Adwaita"
+		end
+		local s = f:read("*a")
+		f:close()
+		return s:match('name="IconThemeName" type="string" value="([^"]+)"') or "Adwaita"
+	end
+
+	local function theme_dirs(theme)
+		for _, root in ipairs(roots) do
+			local f = io.open(root .. theme .. "/index.theme")
+			if f then
+				local s = f:read("*a")
+				f:close()
+				local dirs = {}
+				for d in (s:match("\nDirectories=([^\n]*)") or ""):gmatch("[^,%s]+") do
+					if not d:find("@", 1, true) then
+						local size = tonumber(d:match("^(%d+)")) or tonumber(d:match("(%d+)x%d+")) or 1000
+						dirs[#dirs + 1] = { path = root .. theme .. "/" .. d .. "/", size = size }
+					end
+				end
+				table.sort(dirs, function(a, b)
+					return a.size > b.size
+				end)
+				return dirs, s:match("\nInherits=([^\n]*)") or ""
+			end
+		end
+		return {}, ""
+	end
+
+	local function all_icon_dirs()
+		if icon_dirs then
+			return icon_dirs
+		end
+		icon_dirs = {}
+		local queue, seen = { current_icon_theme() }, {}
+		while #queue > 0 do
+			local theme = table.remove(queue, 1)
+			if not seen[theme] then
+				seen[theme] = true
+				local dirs, inherits = theme_dirs(theme)
+				for _, d in ipairs(dirs) do
+					icon_dirs[#icon_dirs + 1] = d.path
+				end
+				for parent in inherits:gmatch("[^,%s]+") do
+					queue[#queue + 1] = parent
+				end
+				if #queue == 0 and not seen.hicolor then
+					queue[1] = "hicolor"
+				end
+			end
+		end
+		return icon_dirs
+	end
+
+	local function resolve(name)
+		for _, d in ipairs(all_icon_dirs()) do
+			for _, ext in ipairs({ "svg", "png" }) do
+				local path = d .. name .. "." .. ext
+				if gears.filesystem.file_readable(path) then
+					return path
+				end
+			end
+		end
+		return false
+	end
+
+	naughty.config.notify_callback = function(args)
+		local icon = args.icon
+		if type(icon) == "string" and icon ~= "" and not icon:find("/", 1, true) then
+			if icon_cache[icon] == nil then
+				icon_cache[icon] = resolve(icon)
+			end
+			local path = icon_cache[icon]
+			if path and icon:match("%-symbolic$") then
+				args.icon = gears.color.recolor_image(gears.surface.load_uncached(path), colors.fg)
+			else
+				args.icon = path or nil
+			end
+		end
+		return args
+	end
+end
+
 -- Variables
 local modkey = "Mod4"
 local terminal = "kitty"
@@ -80,6 +179,8 @@ awful.layout.layouts = {
 	lain_layout.cascade,
 	lain_layout.cascade.tile,
 }
+-- lain default (column_count 1) makes the master cover the cascaded column
+lain_layout.cascade.tile.ncol = 2
 
 -- Menus, wibar, keybinds, rules
 local menus = require("menus").setup(terminal, colors)
@@ -177,16 +278,20 @@ client.connect_signal("request::titlebars", function(c)
 
 	-- Double-click title to toggle maximize
 	local last_click = 0
+	local was_maximized = false
 	local title_buttons = gears.table.join(
 		awful.button({}, 1, function()
 			c:emit_signal("request::activate", "titlebar", { raise = true })
-			local now = os.clock()
+			-- wall-clock seconds (os.clock is CPU time and barely advances between clicks)
+			local now = GLib.get_monotonic_time() / 1e6
 			if (now - last_click) < 0.35 then
-				c.maximized = not c.maximized
+				-- the first click already un-maximized: toggle from the state before it
+				c.maximized = not was_maximized
 				c:raise()
 				last_click = 0
 			else
 				last_click = now
+				was_maximized = c.maximized
 				unmaximize_client()
 				awful.mouse.client.move(c)
 			end
@@ -299,6 +404,26 @@ client.connect_signal("tagged", sync_titlebar)
 tag.connect_signal("property::layout", function(t)
 	for _, c in ipairs(t:clients()) do
 		sync_titlebar(c)
+	end
+end)
+
+-- Floating keeps the last tiled geometry: pull windows left outside the screen by the
+-- scrolling strip (negative x / past the right edge) back into the workarea.
+local function pull_on_screen(c)
+	if c.valid and not c.fullscreen and not c.maximized then
+		awful.placement.no_offscreen(c, { honor_workarea = true })
+	end
+end
+tag.connect_signal("property::layout", function(t)
+	if t.layout == awful.layout.suit.floating then
+		for _, c in ipairs(t:clients()) do
+			pull_on_screen(c)
+		end
+	end
+end)
+client.connect_signal("property::floating", function(c)
+	if c.floating then
+		pull_on_screen(c)
 	end
 end)
 

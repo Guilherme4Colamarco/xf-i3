@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# i3-powermenu: rofi session/power menu for standalone i3.
+set -euo pipefail
+
+options=$(printf '%s\n' \
+    "Bloquear" \
+    "Sair do i3" \
+    "Suspender" \
+    "Reiniciar" \
+    "Desligar")
+
+choice=$(printf '%s\n' "$options" | rofi -dmenu -i -p "Sessão" \
+    -theme-str 'window { width: 22%; } listview { lines: 5; }') || exit 0
+
+case "$choice" in
+    "Bloquear")
+        "$HOME/.local/bin/i3-lock"
+        ;;
+    "Sair do i3")
+        i3-msg exit
+        ;;
+    "Suspender")
+        "$HOME/.local/bin/i3-lock"
+        systemctl suspend
+        ;;
+    "Reiniciar")
+        systemctl reboot
+        ;;
+    "Desligar")
+        systemctl poweroff
+        ;;
+esac

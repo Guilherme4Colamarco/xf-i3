@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# i3-autostart: idempotent session startup for standalone i3.
+# Starts core i3 helpers (picom, iris-wall, i3-dynamic-ws, skippy-xd) plus
+# selected lightweight XFCE/tray services without running xfce4-panel or xfdesktop.
+set -uo pipefail
+
+run_once() {
+    local proc="$1"; shift
+    command -v "$1" >/dev/null 2>&1 || return 0
+    pgrep -u "$UID" -x "$proc" >/dev/null 2>&1 || ("$@" >/dev/null 2>&1 &)
+}
+
+run_once_match() {
+    local pattern="$1"; shift
+    [[ -x "$1" ]] || command -v "$1" >/dev/null 2>&1 || return 0
+    pgrep -u "$UID" -f "$pattern" >/dev/null 2>&1 || ("$@" >/dev/null 2>&1 &)
+}
+
+# Monitor: 1920x1080 @ 165 Hz
+if command -v xrandr >/dev/null 2>&1 && xrandr | grep -q '^DP-0 connected'; then
+    xrandr --output DP-0 --mode 1920x1080 --rate 165 --primary
+fi
+
+# Settings daemon (publishes Xft.dpi, GTK theme, icons, cursor)
+run_once xfsettingsd xfsettingsd
+
+# Compositor (uses ~/.config/picom/picom.conf under i3)
+run_once picom "$HOME/.local/bin/rice-picom"
+
+# Wallpaper + iris color palette
+if [[ -x "$HOME/.local/bin/iris-wall" ]]; then
+    "$HOME/.local/bin/iris-wall" --restore >/dev/null 2>&1 &
+fi
+
+# Dynamic workspaces (1..9 sequential)
+run_once_match "i3-dynamic-ws" "$HOME/.local/bin/i3-dynamic-ws"
+
+# Overview daemon (skippy-xd)
+if command -v skippy-xd >/dev/null 2>&1 && ! pgrep -u "$UID" -f 'skippy-xd --start-daemon' >/dev/null 2>&1; then
+    DISPLAY="${DISPLAY%.0}" skippy-xd --start-daemon >/dev/null 2>&1 &
+fi
+
+# Notifications, polkit, power, clipboard, tray applets, Thunar daemon
+run_once_match "xfce4-notifyd" /usr/lib/xfce4/notifyd/xfce4-notifyd
+run_once_match "polkit-gnome-authentication-agent-1" /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+run_once_match "xfce4-power-manager" xfce4-power-manager
+run_once xfce4-clipman xfce4-clipman
+run_once nm-applet nm-applet
+run_once_match "blueman-applet" blueman-applet
+run_once_match "thunar --daemon" thunar --daemon

@@ -1,6 +1,8 @@
 # Rice packages (official repositories / CachyOS). Install: bash ~/rice/instalar.sh --packages
 # session and window management
 i3-wm
+i3status
+i3lock
 xfwm4
 xfdesktop
 sxhkd

@@ -105,7 +105,37 @@
       homeManagerModules = {
         default = ./nix/modules/home.nix;
         xfce-i3 = ./nix/modules/home.nix;
+        # non-NixOS distros: live symlinks into ~/rice (see nix/README.md)
+        generic = ./nix/modules/home-generic.nix;
       };
+
+      lib.mkHome =
+        {
+          username,
+          system ? "x86_64-linux",
+          homeDirectory ? "/home/${username}",
+          modules ? [ ],
+        }:
+        home-manager.lib.homeManagerConfiguration {
+          pkgs = import nixpkgs {
+            inherit system;
+            overlays = [ self.overlays.default ];
+          };
+          modules = [
+            self.homeManagerModules.generic
+            {
+              home = {
+                inherit username homeDirectory;
+                stateVersion = "25.11";
+              };
+              rice.generic.enable = true;
+            }
+          ]
+          ++ modules;
+        };
+
+      # `bash hm-setup.sh` picks homeConfigurations.$USER; add yours with self.lib.mkHome
+      homeConfigurations.geko = self.lib.mkHome { username = "geko"; };
 
       checks = forAllSystems (system: {
         iris-colors = self.packages.${system}.iris-colors;

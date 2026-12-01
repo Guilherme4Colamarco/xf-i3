@@ -2,10 +2,13 @@ local awful = require("awful")
 local gears = require("gears")
 
 local carousel = { name = "carousel" }
+-- Re-arrange on focus changes so the strip scrolls to the newly focused column
+carousel.need_focus_update = true
 
 local ratios = setmetatable({}, { __mode = "k" })
 local scroll_by_tag = setmetatable({}, { __mode = "k" })
 local anim_timers = setmetatable({}, { __mode = "k" })
+local anim_state = setmetatable({}, { __mode = "k" }) -- tag -> { target, n, total }
 local presets = { 0.85, 1.0, 0.5 }
 local ANIM_DURATION = 0.20
 local ANIM_STEP = 0.016
@@ -19,12 +22,13 @@ local function stop_anim(t)
     if not t or not anim_timers[t] then return end
     anim_timers[t]:stop()
     anim_timers[t] = nil
+    anim_state[t] = nil
 end
 
 local function has_fullscreen(t)
     if not t or not t.valid then return false end
     for _, c in ipairs(t:clients()) do
-        if c.valid and c.fullscreen then return true end
+        if c.valid and c.fullscreen and not c.minimized then return true end
     end
     return false
 end
@@ -173,6 +177,13 @@ function carousel.arrange(p)
         return
     end
 
+    local st = anim_state[t]
+    if anim_timers[t] and st and st.target == target and st.n == #cls and st.total == x then
+        -- arrange caused by the running animation itself: keep it going
+        write_geometries(p, cls, positions, widths, wa, -prev_scroll)
+        return
+    end
+
     write_geometries(p, cls, positions, widths, wa, -prev_scroll)
     stop_anim(t)
 
@@ -180,6 +191,7 @@ function carousel.arrange(p)
     local start_x, elapsed = prev_scroll, 0
     local snap_cls = { table.unpack(cls) }
 
+    anim_state[t] = { target = target, n = #cls, total = x }
     anim_timers[t] = gears.timer {
         timeout = ANIM_STEP,
         autostart = true,
@@ -196,6 +208,7 @@ function carousel.arrange(p)
             if prog < 1.0 then return true end
             scroll_by_tag[t] = target
             anim_timers[t] = nil
+            anim_state[t] = nil
             return false
         end,
     }

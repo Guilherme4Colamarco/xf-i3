@@ -89,3 +89,54 @@ On a machine with Nix + flakes enabled and `nix-daemon` running:
 nix flake check
 nix build .#iris-colors .#skippy-xd
 ```
+
+## Non-NixOS distros (Arch, Debian/Ubuntu, Fedora, Void, Alpine)
+
+`homeManagerModules.generic` ([`modules/home-generic.nix`](./modules/home-generic.nix)) manages the rice with a **standalone Home Manager** on any distro that can run Nix. It does what `instalar.sh` does: every line of [`links.txt`](../links.txt) becomes a symlink into the live `~/rice` checkout (`mkOutOfStoreSymlink`), so editing the rice never needs a rebuild. `instalar.sh` and the module read the same `links.txt`; add new files there once.
+
+Division of labour:
+
+- **Home Manager / Nix:** the symlinks, the JetBrainsMono Nerd Font (+ fontconfig), and optionally the terminal CLI tools (`cliFromNix`) and extra packages (`nixPackages`, e.g. `pkgs.iris-colors`).
+- **The distro's package manager:** awesome, picom, rofi, kitty, feh, XFCE bits, lightdm. They need the host's GL, PAM and display-manager integration, which Nix packages do not get on non-NixOS. Lists: `pacotes.txt` (Arch) and [`distros/*.txt`](../distros).
+
+Quick start (from the checkout, as your normal user):
+
+```sh
+bash hm-setup.sh --all        # install nix + native packages, drop instalar.sh links, activate
+bash hm-setup.sh --dry-run --all   # preview only
+home-manager switch --flake path:$HOME/rice#$USER   # afterwards
+```
+
+`hm-setup.sh` flags: `--install-nix`, `--packages`, `--migrate`, `--all`, `--dry-run`. `--migrate` only removes symlinks that point into the repo (what `instalar.sh` made); Home Manager refuses to overwrite anything else and tells you which file is in the way.
+
+Your user needs an entry in `homeConfigurations`. `geko` exists; add another with:
+
+```nix
+homeConfigurations.alice = self.lib.mkHome {
+  username = "alice";
+  modules = [{ rice.generic = { cliFromNix = true; nixPackages = [ pkgs.iris-colors ]; }; }];
+};
+```
+
+| Option (`rice.generic.*`) | Default | Description |
+|---|---|---|
+| `enable` | `false` | Turns the module on (`mkHome` sets it). |
+| `repoPath` | `~/rice` | Checkout the links point to; must be the one you edit. |
+| `xfce` | `false` | Also link the XFCE panel/xfconf/Thunar/mimeapps files. |
+| `installFonts` | `true` | JetBrainsMono Nerd Font via Nix. |
+| `cliFromNix` | `false` | fish, starship, zoxide, fzf, eza, fd, btop, fastfetch, neovim, yazi, cava from Nix. |
+| `nixPackages` | `[]` | Any extra Nix packages. |
+
+Per-distro Nix installation done by `--install-nix`:
+
+| Distro | Method |
+|---|---|
+| Arch / CachyOS | `pacman -S nix`, `nix-daemon.service` |
+| Debian / Ubuntu | `nix-bin nix-setup-systemd` (Debian 13+, Ubuntu 24.04+) |
+| Void | `xbps-install nix`, runit service `nix-daemon` |
+| Alpine | `apk add nix`, OpenRC `nix-daemon`, group `nix-users`; needs `bash` first. Nix packages work on musl, since the store carries its own glibc |
+| Fedora | no distro package: the script prints the official installer command and stops (SELinux may need Determinate's installer) |
+
+Status: evaluated and built on CachyOS only. The other distros use the same Nix expression, but their install steps and native package names in `distros/*.txt` are best-effort and untested.
+
+Gotchas: the session does not source `~/.nix-profile` unless your login shell does (`cliFromNix` tools need it on `PATH`; `.xprofile` is a good place). `fish` as login shell must be listed in `/etc/shells`. On non-systemd distros (Void, Alpine) the XDG autostart and `environment.d` files in the rice are not processed by the init system; awesome's `autostart.lua` already covers startup.

@@ -144,9 +144,9 @@ function mylayout.arrange(p)
     local slave_area_width = area.width - master_area_width
 
     -- "default" means that it uses standard useless gap size
-    if tabbar_padding == "default" then
-        tabbar_padding = 2 * t.gap
-    end
+    -- Computed per arrange (it used to overwrite the module upvalue on the first arrange,
+    -- freezing the padding at that tag's gap even after the gaps were toggled).
+    local tabbar_padding = tabbar_padding == "default" and 2 * t.gap or tabbar_padding
 
     -- Special case: No masters -> full screen slave width
     if nmaster == 0 then
@@ -198,12 +198,17 @@ function mylayout.arrange(p)
     -- Iterate through slaves
     -- (also creates a list of all slave clients for update_tabbar)
     local slave_clients = {}
+    -- Pick the visible slave before laying out (was updated mid-loop) and clamp
+    -- it, so a stale index after a slave closes never hides every slave.
+    for idx = 1, nslaves do
+        if p.clients[idx + nmaster] == client.focus then
+            t.top_idx = idx
+        end
+    end
+    t.top_idx = math.max(1, math.min(t.top_idx or 1, nslaves))
     for idx = 1, nslaves do
         local c = p.clients[idx + nmaster]
         slave_clients[#slave_clients + 1] = c
-        if c == client.focus then
-            t.top_idx = #slave_clients
-        end
         local g = {
             x = area.x + master_area_width + tabbar_x_change,
             y = area.y + tabbar_y_change,

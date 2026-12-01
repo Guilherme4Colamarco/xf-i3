@@ -99,7 +99,8 @@ function M.setup(terminal, colors)
 			app_popup.visible = false
 		end
 		app_prompt_tb.text = ""
-		pcall(keygrabber.stop)
+		-- awful-level stop: the raw C keygrabber.stop left awful.prompt's grabber on the stack
+		awful.keygrabber.stop()
 	end
 
 	local function launch_selected_app(idx)
@@ -412,7 +413,7 @@ function M.setup(terminal, colors)
 		if power_popup then
 			power_popup.visible = false
 		end
-		if power_grabber and power_grabber.is_running then
+		if power_grabber and power_grabber.grabber then -- 4.3: instances have no is_running
 			power_grabber:stop()
 		end
 	end
@@ -675,23 +676,20 @@ function M.setup(terminal, colors)
 	local layout_grabber = nil
 
 	local function close_layout_switcher(restore)
-		if restore and initial_layout then
-			awful.layout.set(initial_layout)
+		local t = awful.screen.focused().selected_tag
+		if restore and initial_layout and t then -- layout.set errors with no selected tag
+			awful.layout.set(initial_layout, t)
 		end
 		initial_layout = nil
 		layout_popup.visible = false
-		if layout_grabber and layout_grabber.is_running then
+		if layout_grabber and layout_grabber.grabber then -- 4.3: instances have no is_running
 			layout_grabber:stop()
 		end
 	end
 
 	local function cycle_layout(delta)
-		local layouts = ll.layouts or awful.layout.layouts
-		local cur = ll.current_layout or awful.layout.get(awful.screen.focused())
-		local nxt = gears.table.iterate_value(layouts, cur, delta)
-		if nxt then
-			awful.layout.set(nxt)
-		end
+		-- gears.table.iterate_value does not exist in 4.3
+		awful.layout.inc(delta, awful.screen.focused())
 	end
 
 	layout_grabber = awful.keygrabber({

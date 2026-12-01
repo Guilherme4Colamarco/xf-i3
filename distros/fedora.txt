@@ -1,0 +1,15 @@
+# Fedora session + GUI packages (dnf). Names not verified on every release.
+awesome
+picom
+rofi
+kitty
+feh
+jq
+libnotify
+xfce4-notifyd
+Thunar
+network-manager-applet
+xfce4-clipman-plugin
+xfce4-screensaver
+polkit-gnome
+lightdm

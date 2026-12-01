@@ -29,7 +29,7 @@
       <value type="string" value="zapfast"/>
     </property>
   </property>
-  <property name="theme" type="string" value="Iris-B"/>
+  <property name="theme" type="string" value="Iris-A"/>
   <property name="initial-opacity" type="double" value="1"/>
   <property name="do-fadeout" type="bool" value="false"/>
   <property name="do-slideout" type="bool" value="false"/>

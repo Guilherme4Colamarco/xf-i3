@@ -21,6 +21,7 @@
     <property name="plugin-6" type="string" value="systray">
       <property name="square-icons" type="bool" value="true"/>
       <property name="known-legacy-items" type="array">
+        <value type="string" value="blueman"/>
         <value type="string" value="conexão de rede wi-fi “v.melo_ext” ativa: v.melo_ext (70%)"/>
         <value type="string" value="conexão de rede wi-fi “v.melo_ext” ativa: v.melo_ext (71%)"/>
         <value type="string" value="clipman"/>
@@ -107,7 +108,6 @@
       <property name="enable-single-row" type="bool" value="true"/>
       <property name="font" type="string" value="Sans 10"/>
     </property>
-    <property name="plugin-22" type="string" value="xfce4-clipman-plugin"/>
   </property>
   <property name="panels" type="array">
     <value type="int" value="1"/>
@@ -133,7 +133,6 @@
         <value type="int" value="7"/>
         <value type="int" value="21"/>
         <value type="int" value="20"/>
-        <value type="int" value="22"/>
         <value type="int" value="6"/>
         <value type="int" value="8"/>
         <value type="int" value="9"/>

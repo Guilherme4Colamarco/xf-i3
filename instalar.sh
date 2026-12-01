@@ -12,50 +12,8 @@
 set -euo pipefail
 R="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 
-# source (in rice)                             destination (in home)
-LINKS=(
-  "config/i3/config                           .config/i3/config"
-  "config/awesome                             .config/awesome"
-  "config/picom/picom.conf                    .config/picom/picom.conf"
-  "config/picom/picom-xfwm4.conf              .config/picom/picom-xfwm4.conf"
-  "config/xfwm4/sxhkdrc                       .config/xfwm4/sxhkdrc"
-  "config/rofi/config.rasi                    .config/rofi/config.rasi"
-  "config/kitty/kitty.conf                    .config/kitty/kitty.conf"
-  "config/kitty/current-font.conf             .config/kitty/current-font.conf"
-  "config/fish/config.fish                    .config/fish/config.fish"
-  "config/btop/btop.conf                      .config/btop/btop.conf"
-  "config/fastfetch/config.jsonc              .config/fastfetch/config.jsonc"
-  "config/starship.toml                        .config/starship.toml"
-  "config/nvim                                 .config/nvim"
-  "config/yazi                                 .config/yazi"
-  "config/cava/config                          .config/cava/config"
-  "config/qt6ct/qt6ct.conf                     .config/qt6ct/qt6ct.conf"
-  "config/qt6ct/colors/ryoku.conf              .config/qt6ct/colors/ryoku.conf"
-  "config/environment.d/50-session.conf        .config/environment.d/50-session.conf"
-  "config/environment.d/locale.conf            .config/environment.d/locale.conf"
-  "config/wireplumber/wireplumber.conf.d/51-ryoku-bluetooth.conf .config/wireplumber/wireplumber.conf.d/51-ryoku-bluetooth.conf"
-  "config/nix/nix.conf                         .config/nix/nix.conf"
-  "config/gtk-3.0/gtk.css                     .config/gtk-3.0/gtk.css"
-  "config/iris/templates                      .config/iris/templates"
-  "config/xdg-terminals.list                  .config/xdg-terminals.list"
-  "config/autostart/picom.desktop             .config/autostart/picom.desktop"
-  "config/autostart/iris-wall-restore.desktop .config/autostart/iris-wall-restore.desktop"
-  "config/autostart/i3-xfce-wsnames.desktop   .config/autostart/i3-xfce-wsnames.desktop"
-  "config/autostart/i3-dynamic-ws.desktop     .config/autostart/i3-dynamic-ws.desktop"
-  "config/autostart/skippy-xd.desktop         .config/autostart/skippy-xd.desktop"
-  "xprofile                                   .xprofile"
-  "bin/iris-wall                              .local/bin/iris-wall"
-  "bin/i3-ws                                  .local/bin/i3-ws"
-  "bin/brilho                                 .local/bin/brilho"
-  "bin/i3-dynamic-ws                          .local/bin/i3-dynamic-ws"
-  "bin/i3-desktop-mode                        .local/bin/i3-desktop-mode"
-  "bin/i3-xfce-wsnames                        .local/bin/i3-xfce-wsnames"
-  "bin/rice-session                           .local/bin/rice-session"
-  "bin/rice-wm                                .local/bin/rice-wm"
-  "bin/rice-wm-switch                         .local/bin/rice-wm-switch"
-  "bin/rice-picom                             .local/bin/rice-picom"
-  "applications/xfce-backdrop-settings.desktop .local/share/applications/xfce-backdrop-settings.desktop"
-)
+# source/destination pairs live in links.txt (shared with the Home Manager module)
+mapfile -t LINKS < <(grep -vE '^\s*(#|$)' "$R/links.txt")
 
 link() {
     local src="$R/$1" dst="$HOME/$2"

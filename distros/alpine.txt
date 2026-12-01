@@ -1,0 +1,17 @@
+# Alpine session + GUI packages (apk). Names not verified.
+# bash is needed to run instalar.sh / hm-setup.sh (Alpine only ships busybox ash).
+bash
+awesome
+picom
+rofi
+kitty
+feh
+jq
+libnotify
+xfce4-notifyd
+thunar
+network-manager-applet
+xfce4-clipman-plugin
+xfce4-screensaver
+polkit-gnome
+lightdm

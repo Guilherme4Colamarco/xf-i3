@@ -1,0 +1,1 @@
+# Arch / CachyOS: the full list is pacotes.txt (+ pacotes-aur.txt); hm-setup.sh --packages uses it.

@@ -202,7 +202,11 @@ end
 local function add_clients(t, clients, focus)
     if #clients == 0 then return end
 
-    local node = trees[t].root and trees[t].root:find_if(match(focus))
+    -- match(nil) would match any internal node (id == nil) and wipe the tree;
+    -- if the focus is unknown/not in the tree, split the rightmost leaf instead.
+    local root = trees[t].root
+    local node = root and focus and root:find_if(match(focus))
+    if root and not node then node = root:get_rightmost() end
 
     for _, c in pairs(clients) do
         if node then
@@ -268,24 +272,36 @@ local function prune_clients(t, clients)
 end
 
 -- Update the geometries of all clients.
-local function update_clients(t, geometry)
+local function update_clients(t, geometry, gap)
     if not trees[t].root then return end
+    -- p.useless_gap (not t.gap) honours gap_single_client = false, like the stock layouts
+    gap = gap or (trees[t].params and trees[t].params.useless_gap) or t.gap
     trees[t].root:apply_geometry({
-        x      = geometry.x + t.gap,
-        y      = geometry.y + t.gap,
+        x      = geometry.x + gap,
+        y      = geometry.y + gap,
         width  = geometry.width,
         height = geometry.height,
-    }, t.gap)
+    }, gap)
+end
+
+-- Returns tag, leaf for a tiled client of an active treetile tag, or nil.
+local function leaf_of(c)
+    if not c or not c.valid or not c.screen then return end
+    local t = c.screen.selected_tag
+    if not t or t.layout ~= treetile then return end
+    local tree = trees[t]
+    if not (tree and tree.root) then return end
+    local leaf = tree.root:find_if(match(c))
+    if not leaf then return end
+    return t, leaf
 end
 
 local function resize(inc, split)
     -- inc: percentage of change: 0.01, 0.99 with +/-
-    local c = capi.client.focus
-    local t = (capi.screen[c.screen].selected_tag
-            or awful.tag.selected(capi.mouse.screen))
-    if not trees[t].root then return end
+    local t, leaf = leaf_of(capi.client.focus)
+    if not leaf then return end
 
-    local node = trees[t].root:find_if(match(c)).parent
+    local node = leaf.parent
     while node and node.data.split ~= split do
         node = node.parent
     end
@@ -350,7 +366,7 @@ function treetile.arrange(params)
     end
 
     -- Update all client geometries.
-    update_clients(t, params.workarea)
+    update_clients(t, params.workarea, params.useless_gap)
 
     if treetile.debug and trees[t].root and #added + #moved + #removed > 0 then
         print("tree:", t.name)
@@ -527,9 +543,8 @@ function treetile.vertical()
 end
 
 function treetile.rotate(c)
-    local t = c and c.screen.selected_tag
-            or awful.screen.focused().selected_tag
-    local node = c and trees[t].root:find_if(match(c)).parent
+    local t, leaf = leaf_of(c)
+    local node = leaf and leaf.parent
     if node then
         node:rotate()
         update_clients(t, trees[t].params.workarea)
@@ -537,9 +552,8 @@ function treetile.rotate(c)
 end
 
 function treetile.rotate_all(c)
-    local t = c and c.screen.selected_tag
-            or awful.screen.focused().selected_tag
-    local node = c and trees[t].root:find_if(match(c)).parent
+    local t, leaf = leaf_of(c)
+    local node = leaf and leaf.parent
     if node then
         node:rotate_all()
         update_clients(t, trees[t].params.workarea)
@@ -547,9 +561,8 @@ function treetile.rotate_all(c)
 end
 
 function treetile.swap(c)
-    local t = c and c.screen.selected_tag
-            or awful.screen.focused().selected_tag
-    local node = c and trees[t].root:find_if(match(c)).parent
+    local t, leaf = leaf_of(c)
+    local node = leaf and leaf.parent
     if node then
         node:swap_children()
         update_clients(t, trees[t].params.workarea)
@@ -557,9 +570,8 @@ function treetile.swap(c)
 end
 
 function treetile.swap_all(c)
-    local t = c and c.screen.selected_tag
-            or awful.screen.focused().selected_tag
-    local node = c and trees[t].root:find_if(match(c)).parent
+    local t, leaf = leaf_of(c)
+    local node = leaf and leaf.parent
     if node then
         node:apply(function(n)
             if not n.parent or n.parent.right == n then n:swap_children() end

@@ -35,6 +35,9 @@ local function make_pill_card(widget, colors, opts)
 			widget,
 			halign = "center",
 			valign = "center",
+			-- Give multi-line textboxes the full card height: place would hand them exactly their
+			-- (rounded-down) fit height, and Pango then drops the last line.
+			content_fill_vertical = opts.fill_vertical or false,
 			widget = wibox.container.place,
 		},
 		forced_width = dpi(opts.width or 48),
@@ -153,97 +156,6 @@ local function build_shared_widgets(colors, menus)
 	))
 	shared.media = media_wrap
 
-	-- 2. CPU widget (pure Lua reading /proc/stat)
-	local cpu_tb = wibox.widget({
-		markup = string.format('<span foreground="%s">󰻠\n--%%</span>', colors.fg),
-		align = "center",
-		widget = wibox.widget.textbox,
-	})
-	local prev_idle, prev_total = 0, 0
-	local function update_cpu()
-		local f = io.open("/proc/stat", "r")
-		if not f then
-			return
-		end
-		local line = f:read("*l")
-		f:close()
-		if not line then
-			return
-		end
-		local user, nice, sys, idle, iowait, irq, softirq, steal =
-			line:match("^cpu%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)")
-		if not user then
-			return
-		end
-		local idle_all = tonumber(idle) + tonumber(iowait)
-		local total = tonumber(user) + tonumber(nice) + tonumber(sys) + idle_all
-			+ tonumber(irq) + tonumber(softirq) + tonumber(steal)
-		local pct = 0
-		local diff_total = total - prev_total
-		local diff_idle = idle_all - prev_idle
-		if prev_total > 0 and diff_total > 0 then
-			pct = math.floor((100 * (diff_total - diff_idle)) / diff_total)
-		end
-		prev_idle = idle_all
-		prev_total = total
-		local col = (pct >= 80) and colors.red or colors.fg
-		cpu_tb.markup = string.format(
-			'<span foreground="%s" font="JetBrainsMono Nerd Font Propo 12">󰻠</span>\n<span foreground="%s" font="JetBrainsMono Nerd Font Propo 9">%d%%</span>',
-			col,
-			col,
-			pct
-		)
-	end
-	gears.timer({ timeout = 3, call_now = true, autostart = true, callback = update_cpu })
-	local cpu_wrap, cpu_card = make_pill_card(cpu_tb, colors, { height = 40, bg = "transparent", border_color = "transparent" })
-	awful.tooltip({ objects = { cpu_card }, delay_show = 0.2, text = "CPU (clique para abrir btop)" })
-	cpu_card:buttons(gears.table.join(
-		awful.button({}, 1, function() awful.spawn("kitty -e btop") end)
-	))
-	shared.cpu = cpu_wrap
-
-	-- 3. RAM widget (pure Lua reading /proc/meminfo)
-	local ram_tb = wibox.widget({
-		markup = string.format('<span foreground="%s">󰍛\n--G</span>', colors.fg),
-		align = "center",
-		widget = wibox.widget.textbox,
-	})
-	local function update_ram()
-		local f = io.open("/proc/meminfo", "r")
-		if not f then
-			return
-		end
-		local total_kb, avail_kb
-		for line in f:lines() do
-			local k, v = line:match("^([%w_]+):%s+(%d+)")
-			if k == "MemTotal" then
-				total_kb = tonumber(v)
-			elseif k == "MemAvailable" then
-				avail_kb = tonumber(v)
-			end
-			if total_kb and avail_kb then
-				break
-			end
-		end
-		f:close()
-		if total_kb and avail_kb then
-			local used_gb = (total_kb - avail_kb) / (1024 * 1024)
-			ram_tb.markup = string.format(
-				'<span foreground="%s" font="JetBrainsMono Nerd Font Propo 12">󰍛</span>\n<span foreground="%s" font="JetBrainsMono Nerd Font Propo 9">%.1fG</span>',
-				colors.fg,
-				colors.fg,
-				used_gb
-			)
-		end
-	end
-	gears.timer({ timeout = 5, call_now = true, autostart = true, callback = update_ram })
-	local ram_wrap, ram_card = make_pill_card(ram_tb, colors, { height = 40, bg = "transparent", border_color = "transparent" })
-	awful.tooltip({ objects = { ram_card }, delay_show = 0.2, text = "RAM (clique para abrir btop)" })
-	ram_card:buttons(gears.table.join(
-		awful.button({}, 1, function() awful.spawn("kitty -e btop") end)
-	))
-	shared.ram = ram_wrap
-
 	-- 4. Volume widget
 	local vol_tb = wibox.widget({
 		markup = string.format('<span foreground="%s">󰝟\n--</span>', colors.yellow),
@@ -296,7 +208,8 @@ local function build_shared_widgets(colors, menus)
 	end
 	awesome.connect_signal("widget::volume", refresh_volume)
 
-	local vol_wrap, vol_card = make_pill_card(vol_tb, colors, { height = 40, bg = "transparent", border_color = "transparent" })
+	-- icon + value need ~48px: at 40 (46px) Pango drops the value line (ellipsize "end")
+	local vol_wrap, vol_card = make_pill_card(vol_tb, colors, { height = 44, fill_vertical = true, bg = "transparent", border_color = "transparent" })
 	awful.tooltip({ objects = { vol_card }, delay_show = 0.2, text = "Volume (clique: pavucontrol · meio: mudo · scroll: ±5%)" })
 	vol_card:buttons(gears.table.join(
 		awful.button({}, 1, function() awful.spawn("pavucontrol") end),
@@ -354,7 +267,7 @@ local function build_shared_widgets(colors, menus)
 	gears.timer({ timeout = 2, call_now = true, autostart = true, callback = update_brightness })
 	awesome.connect_signal("widget::brightness", update_brightness)
 
-	local bright_wrap, bright_card = make_pill_card(bright_tb, colors, { height = 40, bg = "transparent", border_color = "transparent" })
+	local bright_wrap, bright_card = make_pill_card(bright_tb, colors, { height = 44, fill_vertical = true, bg = "transparent", border_color = "transparent" })
 	awful.tooltip({ objects = { bright_card }, delay_show = 0.2, text = "Brilho (clique: menu · scroll: ajustar)" })
 	bright_card:buttons(gears.table.join(
 		awful.button({}, 1, function() awful.spawn("brilho menu") end),
@@ -393,6 +306,10 @@ local function build_shared_widgets(colors, menus)
 	tray:set_screen("primary")
 	tray:set_horizontal(false)
 	tray:set_base_size(dpi(20))
+	-- 4.3's systray:fit makes the tray (base + spacing) wide, and draw() then derives the
+	-- icon size from that width without subtracting the spacing: icons come out bigger
+	-- than the reserved height and overlap the power button. Pin the width to base_size.
+	tray.forced_width = dpi(20)
 	shared.systray = wibox.widget({
 		tray,
 		halign = "center",
@@ -545,7 +462,7 @@ function M.setup(s, colors, menus, modkey)
 			if self._tag_selected then
 				local radius = math.min(width, height) * 0.39
 				cr:move_to(x, y)
-				cr:arc(x, y, math.pi / 5, 2 * math.pi - math.pi / 5)
+				cr:arc(x, y, radius, math.pi / 5, 2 * math.pi - math.pi / 5)
 				cr:close_path()
 			else
 				cr:arc(x, y, dpi(3), 0, 2 * math.pi)
@@ -768,9 +685,6 @@ function M.setup(s, colors, menus, modkey)
 				spacing = dpi(4),
 				make_hsep(colors),
 				shared_widgets.media,
-				shared_widgets.cpu,
-				shared_widgets.ram,
-				make_hsep(colors),
 				shared_widgets.volume,
 				shared_widgets.brightness,
 				shared_widgets.caffeine,
