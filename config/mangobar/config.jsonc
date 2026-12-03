@@ -1,0 +1,98 @@
+// mangobar (rice). Colors: ~/rice/config/iris/templates/mangobar.css,
+// rendered by iris to ~/.cache/iris/mangobar.css. No CPU/RAM on purpose.
+{
+    "layer": "top",
+    "height": 40,
+    "css": "/home/geko/.cache/iris/mangobar.css",
+
+    // left: where I am; center: when; right: what is going on
+    "modules-left": ["workspaces", "layout", "window"],
+    "modules-center": ["clock#date", "clock#time"],
+    "modules-right": [
+        "custom/media",
+        "hideclients",
+        "tray",
+        "network",
+        "pulseaudio",
+        "custom/brilho",
+        "custom/power"
+    ],
+
+    "workspaces": {
+        "hide-empty": true,
+        "pinned": [1],
+        "overview-label": "󰕰",
+        "on-click": "activate",
+        "on-click-right": "toggle",
+        "scroll-interval": 100,
+        "on-scroll-up": "mmsg dispatch viewtoleft_have_client",
+        "on-scroll-down": "mmsg dispatch viewtoright_have_client"
+    },
+    "layout": {
+        "format": "󰕰 {}",
+        "on-click": "/home/geko/.local/bin/mango-layouts",
+        "on-click-right": "mmsg dispatch switch_layout"
+    },
+    "window": {
+        "format": "{}",
+        "max-length": 520
+    },
+    "hideclients": {
+        "format": "󰘸 {}"
+    },
+    "network": {
+        "format": "{icon}",
+        "format-wifi": "{signal} {ssid}",
+        "max-length": 190,
+        "format-disconnected": "{icon}",
+        "icon-wifi": "󰖩",
+        "icon-ethernet": "󰈀",
+        "icon-disconnected": "󰖪",
+        "signal-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
+        "format-alt": "󰇚 {down} 󰕒 {up}"
+    },
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "󰝟 {volume}%",
+        "icons": ["󰝟", "󰕿", "󰕾"],
+        "scroll-step": 5,
+        "max-volume": 100,
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "on-click-right": "pavucontrol"
+    },
+    "clock#date": {
+        "format": "󰃭 {:L%a %d %b}",
+        "format-alt": "󰃭 {:L%A, %d de %B}"
+    },
+    "clock#time": {
+        "format": "󰥔 {:L%H:%M}"
+    },
+    "tray": {
+        "icon-size": 22,
+        "spacing": 8
+    },
+    "custom/media": {
+        // same source as the awesome sidebar media card; the icon is part of the
+        // output so the module stays empty (no pill) when no player is running
+        "exec": "playerctl metadata --format '󰎆 {{artist}} — {{title}}' 2>/dev/null",
+        "interval": 2,
+        "format": "{}",
+        "max-length": 320,
+        "on-click": "playerctl play-pause",
+        "on-scroll-up": "playerctl previous",
+        "on-scroll-down": "playerctl next"
+    },
+    "custom/brilho": {
+        // DDC/CI monitor brightness; `brilho panel` only reads the cache (fast)
+        "exec": "brilho panel | sed -E 's/.*☀ ([0-9?]+)%.*/\\1/'",
+        "interval": 2,
+        "format": "󰃟 {}%",
+        "on-click": "brilho menu",
+        "on-scroll-up": "brilho up 5",
+        "on-scroll-down": "brilho down 5"
+    },
+    "custom/power": {
+        "format": "󰐥",
+        "on-click": "/home/geko/.local/bin/mango-powermenu"
+    }
+}

@@ -13,7 +13,7 @@ super + d
     xfce4-appfinder
 
 super + shift + d
-    rofi -show drun
+    rice-config --launch
 
 # wallpaper + cores (iris-wall), histórico do clipboard e monitores
 super + shift + b

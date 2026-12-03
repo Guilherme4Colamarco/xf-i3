@@ -3,8 +3,9 @@
 #
 #   iris-wall IMAGEM        aplica o wallpaper e o tema gerado pelo iris
 #   iris-wall --pick        escolhe um wallpaper no rofi (com miniaturas)
+#   iris-wall --pick-path   escolhe e imprime o caminho, sem aplicar
 #   iris-wall --restore     reaplica o último wallpaper (usado no login)
-#   -d/--dark, -l/--light   força tema escuro/claro (padrão: o iris decide)
+#   --auto, --dark, --light sobrescreve a preferência de tema salva para esta aplicação
 #
 # O que é repintado: tema GTK 3 (ao vivo, via slots Iris-A/Iris-B), GTK 4 /
 # libadwaita (ao reabrir o app), painel XFCE, xfce4-notifyd, bordas do i3,
@@ -46,12 +47,21 @@ find_base_theme() {
 }
 
 mode_flag=()
+explicit_mode=false
+reload_wm=true
+rice_config="$(dirname "$(realpath "$0")")/rice-config"
+if [[ ! -x "$rice_config" ]]; then
+    rice_config="$(command -v rice-config || true)"
+fi
 img=""
 action="apply"
 while (($#)); do
     case "$1" in
-        -d|--dark)  mode_flag=(--dark 1) ;;
-        -l|--light) mode_flag=(--dark 0) ;;
+        -d|--dark)  mode_flag=(--dark 1); explicit_mode=true ;;
+        -l|--light) mode_flag=(--dark 0); explicit_mode=true ;;
+        --auto)     mode_flag=(); explicit_mode=true ;;
+        --pick-path) action="pick-path" ;;
+        --no-wm-reload) reload_wm=false ;;
         --pick)     action="pick" ;;
         --restore)  action="restore" ;;
         -h|--help)  sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -72,24 +82,46 @@ pick() {
     choice=$(for f in "${list[@]}"; do printf '%s\0icon\x1f%s\n' "$(basename "$f")" "$f"; done |
         rofi -dmenu -i -p "Wallpaper" -show-icons -format i \
              -theme-str 'element-icon { size: 4em; } listview { lines: 6; } window { width: 46%; }') || exit 0
-    [[ -n "$choice" ]] && img="${list[$choice]}"
+    [[ "$choice" =~ ^[0-9]+$ ]] && (( choice < ${#list[@]} )) || exit 0
+    img="${list[$choice]}"
 }
 
 case "$action" in
     pick)    pick ;;
+    pick-path) pick; realpath -- "$img"; exit ;;
     restore) [[ -f "$STATE" ]] && img="$(<"$STATE")" || exit 0 ;;
 esac
 
 [[ -n "$img" ]] || { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 [[ -f "$img" ]] || die "arquivo não encontrado: $img"
-img="$(realpath "$img")"
+img="$(realpath -- "$img")"
+if ! "$explicit_mode" && [[ -n "$rice_config" ]]; then
+    mode=$("$rice_config" --iris-mode)
+    case "$mode" in
+        dark)  mode_flag=(--dark 1) ;;
+        light) mode_flag=(--dark 0) ;;
+    esac
+fi
 
 mkdir -p "$CACHE"
 exec 9>"$CACHE/.lock"
 flock -n 9 || die "já tem um iris-wall rodando"
 
 # 1. Apply the wallpaper to the desktop that actually draws it.
-if pgrep -u "$UID" -x xfdesktop >/dev/null; then
+in_mango=false
+[[ -n "${WAYLAND_DISPLAY:-}" ]] && pgrep -u "$UID" -x mango >/dev/null && in_mango=true
+if "$in_mango"; then
+    # mango (Wayland): awww draws the wallpaper; start its daemon if needed
+    if command -v awww >/dev/null; then
+        if ! pgrep -u "$UID" -x awww-daemon >/dev/null; then
+            setsid -f awww-daemon >/dev/null 2>&1 9>&-
+            sleep 0.5
+        fi
+        awww img "$img" --transition-type grow --transition-fps 165 --transition-duration 0.8 || true
+    else
+        echo "iris-wall: awww not installed, only colors will be applied" >&2
+    fi
+elif pgrep -u "$UID" -x xfdesktop >/dev/null; then
     workspace_count=$(xprop -root -notype _NET_NUMBER_OF_DESKTOPS |
         awk '/= [0-9]+$/ { print $NF }')
     [[ "$workspace_count" =~ ^[1-9][0-9]*$ ]] || workspace_count=1
@@ -109,10 +141,12 @@ elif command -v feh >/dev/null; then
 else
     echo "iris-wall: feh não instalado, só as cores serão aplicadas" >&2
 fi
-printf '%s\n' "$img" > "$STATE"
 
 # 2. paleta + templates
 iris "${mode_flag[@]}" "$img" >/dev/null
+if [[ -n "$rice_config" ]]; then
+    "$rice_config" --render-i3-bar
+fi
 dark=$(jq -r '.dark' "$CACHE/colors.json")
 if [[ "$dark" == "true" ]]; then base=adw-gtk3-dark; scheme=prefer-dark; else base=adw-gtk3; scheme=prefer-light; fi
 
@@ -221,15 +255,13 @@ for v in 3.0 4.0; do
 done
 
 # 5. i3, kitty, fish, btop (rofi lê as cores a cada abertura)
-pgrep -x i3 >/dev/null && i3-msg -q reload || true
 pkill -USR1 -x kitty 2>/dev/null || true
 # variáveis universais: todo fish aberto troca de cor na hora
 command -v fish >/dev/null && fish -c "source $CACHE/colors.fish" || true
 mkdir -p "$HOME/.config/btop/themes" && install -m 644 "$CACHE/btop.theme" "$HOME/.config/btop/themes/iris.theme"
 # oxwm: separate colors file (config.lua does require("colors")); applies after Mod+Shift+R
-mkdir -p "$HOME/.config/oxwm" && install -m 644 "$CACHE/oxwm-colors.lua" "$HOME/.config/oxwm/colors.lua"
-# awesome: live reload on manual wallpaper/theme change (skip during --restore to avoid login loops)
-[[ "$action" != "restore" ]] && pgrep -u "$UID" -x awesome >/dev/null && awesome-client 'awesome.restart()' >/dev/null 2>&1 || true
+oxwm_config="${XDG_CONFIG_HOME:-$HOME/.config}/oxwm"
+install -Dm644 "$CACHE/oxwm-colors.lua" "$oxwm_config/colors.lua"
 # overview (skippy-xd): cores ao vivo se o daemon estiver rodando
 mkdir -p "$HOME/.config/skippy-xd" && install -m 644 "$CACHE/skippy-xd.rc" "$HOME/.config/skippy-xd/skippy-xd.rc"
 if command -v skippy-xd >/dev/null && pgrep -f 'skippy-xd --start-daemon' >/dev/null; then
@@ -237,4 +269,23 @@ if command -v skippy-xd >/dev/null && pgrep -f 'skippy-xd --start-daemon' >/dev/
 fi
 
 # o slot antigo fica no disco para a próxima troca
+state_temp=$(mktemp "$CACHE/.wallpaper.XXXXXXXX")
+trap 'if [[ -e "$state_temp" ]]; then unlink "$state_temp"; fi' EXIT
+printf '%s\n' "$img" > "$state_temp"
+mv -f -- "$state_temp" "$STATE"
+if "$reload_wm" && [[ -n "${DISPLAY:-}" ]] && i3-msg -q -t get_version 2>/dev/null; then
+    i3-msg -q reload || true
+fi
+# awesome: live reload on manual wallpaper/theme change (skip during --restore to avoid login loops)
+"$reload_wm" && [[ "$action" != "restore" ]] && pgrep -u "$UID" -x awesome >/dev/null && awesome-client 'awesome.restart()' >/dev/null 2>&1 || true
+# mango: borders come from ~/.cache/iris/mango-colors.conf (reload_config re-reads it);
+# mangobar has no reload signal, so restart it; mako re-reads its config on reload
+if "$in_mango"; then
+    "$reload_wm" && mmsg dispatch reload_config >/dev/null 2>&1 || true
+    if pgrep -u "$UID" -x mangobar >/dev/null; then
+        pkill -u "$UID" -x mangobar
+        setsid -f mangobar >/dev/null 2>&1 9>&-
+    fi
+    pgrep -u "$UID" -x mako >/dev/null && makoctl reload 2>/dev/null || true
+fi
 echo "iris-wall: $(basename "$img") → $slot ($scheme)"

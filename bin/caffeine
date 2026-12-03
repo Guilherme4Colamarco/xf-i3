@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# caffeine: impede a tela de apagar/bloquear por inatividade (X11).
+#
+#   caffeine toggle   liga/desliga
+#   caffeine on|off   força um estado
+#   caffeine status   imprime o texto para a barra do oxwm
+set -uo pipefail
+
+STATE="${XDG_RUNTIME_DIR:-/tmp}/caffeine.on"
+
+need_xset() {
+    command -v xset >/dev/null || { echo "caffeine: xset não encontrado (instale xorg-xset)" >&2; exit 1; }
+}
+
+enable() {
+    need_xset
+    xset s off -dpms
+    touch "$STATE"
+}
+
+disable() {
+    need_xset
+    xset s default +dpms
+    rm -f "$STATE"
+}
+
+case "${1:-status}" in
+    on)     enable ;;
+    off)    disable ;;
+    toggle) if [[ -e "$STATE" ]]; then disable; else enable; fi ;;
+    status) if [[ -e "$STATE" ]]; then echo "Cafeína: on"; else echo "Cafeína: off"; fi ;;
+    *)      echo "uso: caffeine [toggle|on|off|status]" >&2; exit 1 ;;
+esac

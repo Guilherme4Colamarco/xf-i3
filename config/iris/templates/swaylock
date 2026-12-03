@@ -1,0 +1,29 @@
+# iris -> swaylock. Rendered to ~/.cache/iris/swaylock and used as
+# `swaylock -f -C ~/.cache/iris/swaylock`. Colors are RRGGBB[AA], no '#'.
+daemonize
+show-failed-attempts
+ignore-empty-password
+font=JetBrainsMono Nerd Font Propo SemiBold
+font-size=22
+indicator-radius=90
+indicator-thickness=10
+color={bg.strip}
+inside-color={bg.strip}e6
+inside-clear-color={surface.strip}e6
+inside-ver-color={surface.strip}e6
+inside-wrong-color={red.strip}e6
+ring-color={accent.strip}
+ring-clear-color={green.strip}
+ring-ver-color={yellow.strip}
+ring-wrong-color={red.strip}
+key-hl-color={yellow.strip}
+bs-hl-color={red.strip}
+line-color=00000000
+line-clear-color=00000000
+line-ver-color=00000000
+line-wrong-color=00000000
+separator-color=00000000
+text-color={fg.strip}
+text-clear-color={fg.strip}
+text-ver-color={fg.strip}
+text-wrong-color={bg.strip}

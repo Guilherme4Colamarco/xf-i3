@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# mango-powermenu: rofi session/power menu for mango (Super+Shift+e), like i3-powermenu.
+set -uo pipefail
+
+lock() { command -v swaylock >/dev/null && swaylock -f -C "$HOME/.cache/iris/swaylock"; }
+
+choice=$(printf '%s\n' "Bloquear" "Sair do mango" "Suspender" "Reiniciar" "Desligar" |
+    rofi -dpi 125 -dmenu -i -p "Sessão" \
+        -theme-str 'window { width: 22%; } listview { lines: 5; }') || exit 0
+
+case "$choice" in
+    "Bloquear") lock ;;
+    "Sair do mango") mmsg dispatch quit ;;
+    "Suspender") lock; systemctl suspend ;;
+    "Reiniciar") systemctl reboot ;;
+    "Desligar") systemctl poweroff ;;
+esac

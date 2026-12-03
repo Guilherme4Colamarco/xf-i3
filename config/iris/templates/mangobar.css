@@ -1,0 +1,168 @@
+/* iris -> mangobar. Rendered to ~/.cache/iris/mangobar.css and read by
+ * ~/.config/mangobar/config.jsonc ("css"). Edit this template, not the copy.
+ * Selectors: tags / layout / title / overview / clock / volume / network /
+ *            hideclients / tray / custom-<name>. #RRGGBBAA = alpha LAST (the docs say AARRGGBB, but style.c reads RRGGBBAA).
+ *
+ * Color hierarchy (one rule of thumb, no color per module):
+ *   neutral   = surface pill, fg text        (data, network, volume, brightness...)
+ *   primary   = accent gradient              (active tag, time)
+ *   alert     = red                          (urgent tag, no network, power icon)
+ *   glass     = translucent bg               (title, media, empty tags)
+ */
+
+@define-color bg      {bg};
+@define-color surface {surface};
+@define-color fg      {fg};
+@define-color dim     {dim};
+@define-color accent  {accent};
+@define-color red     {red};
+@define-color green   {green};
+@define-color yellow  {yellow};
+
+* {
+    font-family: "JetBrainsMono Nerd Font Propo";
+    font-size: 18px;
+    font-weight: bold;
+}
+
+/* every module is a pill over a transparent bar; glass by default */
+* {
+    color: @fg;
+    background-color: #{bg.strip}e8;
+    padding: 0px 14px;
+    margin: 4px 3px;
+    border-radius: -1;
+}
+
+#bar {
+    background: none;
+    margin: 7px 7px 0px 7px;
+}
+#bar.sel {
+    background: none;
+}
+
+/* ── left: where I am ─────────────────────────────────────── */
+#tags {
+    border-radius: 14px;
+    padding: 0px 12px;
+    margin: 4px 2px;
+    min-width: 30px;
+    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    color: @fg;
+}
+#tags.active {
+    border-radius: 14px;
+    background: linear-gradient(to right, @accent, mix(@accent, @yellow, 0.35));
+    color: @bg;
+}
+#tags.urgent {
+    background: linear-gradient(to top, @red, mix(@red, @fg, 0.12));
+    color: @bg;
+}
+#tags.empty {
+    background: none;
+    background-color: #{bg.strip}e8;
+    color: @dim;
+}
+#tags:hover {
+    background: linear-gradient(to top, mix(@surface, @accent, 0.3), mix(@surface, @accent, 0.4));
+    color: @fg;
+}
+
+#overview {
+    border-radius: 14px;
+    background: linear-gradient(to right, @accent, mix(@accent, @yellow, 0.35));
+    color: @bg;
+}
+
+#layout {
+    border-radius: 14px;
+    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    color: @accent;
+    min-width: 58px;
+    margin: 4px 6px 4px 10px;
+}
+
+#title {
+    border-radius: 14px;
+    background-color: #{bg.strip}e8;
+    color: @fg;
+}
+
+/* ── center: when ─────────────────────────────────────────── */
+#clock.date {
+    border-radius: 14px;
+    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    color: @fg;
+    margin: 4px 2px 4px 3px;
+}
+#clock {
+    border-radius: 14px;
+    background: linear-gradient(to right, @accent, mix(@accent, @yellow, 0.35));
+    color: @bg;
+    margin: 4px 3px 4px 2px;
+}
+
+/* ── right: what is going on ──────────────────────────────── */
+#custom-media {
+    border-radius: 14px;
+    background-color: #{bg.strip}e8;
+    color: @fg;
+    margin: 4px 8px 4px 3px;
+}
+#hideclients {
+    border-radius: 14px;
+    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    color: @fg;
+}
+#tray {
+    border-radius: 14px;
+    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    padding: 0px 12px;
+}
+#network {
+    border-radius: 14px;
+    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    color: @fg;
+    min-width: 40px;
+}
+#network.disconnected {
+    background: linear-gradient(to top, @red, mix(@red, @fg, 0.12));
+    color: @bg;
+}
+/* fixed widths so the bar does not jump when the value changes (5% -> 100%) */
+#volume {
+    border-radius: 14px;
+    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    color: @fg;
+    min-width: 96px;
+}
+#custom-brilho {
+    border-radius: 14px;
+    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    color: @fg;
+    min-width: 96px;
+}
+#custom-power {
+    border-radius: 14px;
+    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    color: @red;
+    min-width: 22px;
+    margin: 4px 0px 4px 8px;
+}
+
+/* tray menus */
+menu {
+    background-color: @bg;
+    border-color: @accent;
+    border-radius: 10px;
+    font-size: 13px;
+}
+menuitem {
+    color: @fg;
+}
+menuitem:hover {
+    color: @bg;
+    background-color: @accent;
+}

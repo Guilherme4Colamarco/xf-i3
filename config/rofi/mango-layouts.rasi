@@ -1,0 +1,61 @@
+/* rofi theme for mango-layouts: a gallery of layout thumbnails.
+ * Loaded on top of config.rasi via -theme-str '@import ...'. Colors come from iris. */
+@import "~/.cache/iris/colors.rasi"
+
+* {
+    font: "JetBrainsMono Nerd Font Propo SemiBold 11";
+}
+
+window {
+    width: 820px;
+    padding: 18px;
+    border: 2px;
+    border-color: @accent;
+    border-radius: 14px;
+    background-color: @bg-glass;
+}
+
+mainbox { spacing: 12px; children: [ inputbar, message, listview ]; }
+
+inputbar {
+    background-color: @surface-glass;
+    border-radius: 10px;
+    padding: 9px 14px;
+    spacing: 10px;
+    children: [ prompt, entry ];
+}
+prompt { text-color: @accent; }
+entry { placeholder: "filter…"; placeholder-color: @dim; }
+
+message { background-color: transparent; padding: 0px 4px; }
+textbox { text-color: @dim; horizontal-align: 0.5; }
+
+listview {
+    columns: 5;
+    lines: 3;
+    flow: horizontal;
+    fixed-columns: true;
+    fixed-height: true;
+    spacing: 10px;
+    scrollbar: false;
+}
+
+/* thumbnail on top, short name below */
+element {
+    orientation: vertical;
+    padding: 12px 6px 9px 6px;
+    spacing: 6px;
+    border: 2px;
+    border-color: transparent;
+    border-radius: 12px;
+}
+element-icon { size: 5.4em; horizontal-align: 0.5; }
+element-text { horizontal-align: 0.5; vertical-align: 0.5; }
+
+element normal.normal, element alternate.normal { background-color: transparent; text-color: @fg; }
+/* selection = surface + accent outline, so the accent-colored thumbnail stays visible */
+element selected.normal { background-color: @surface; border-color: @accent; text-color: @fg; }
+/* the layout in use on this tag */
+element normal.active, element alternate.active { text-color: @accent; }
+element selected.active { background-color: @surface; border-color: @accent; text-color: @accent; }
+element-text, element-icon { text-color: inherit; }

@@ -52,3 +52,6 @@ run_once_exact("xfce4-clipman", "xfce4-clipman")
 
 -- Lock screen daemon ("Bloquear" / suspend use xfce4-screensaver-command --lock)
 run_once_match("(^|/)xfce4-screensaver( |$)", "xfce4-screensaver")
+
+-- Caffeine: inhibit screen lock/DPMS by default
+awful.spawn.with_shell("caffeine on")

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Caffeine (default on)
+Comment=Keeps the screen from locking/sleeping by default each login
+Exec=/home/geko/.local/bin/caffeine on
+Icon=preferences-desktop-screensaver
+OnlyShowIn=XFCE;
+Terminal=false

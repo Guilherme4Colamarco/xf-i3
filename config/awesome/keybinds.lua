@@ -1,8 +1,7 @@
--- AwesomeWM 4.3 keybindings and mouse buttons (oxwm + i3 workflow).
+-- AwesomeWM 4.3 keybindings and mouse buttons (mango / dwm-stack workflow).
 local awful = require("awful")
 local beautiful = require("beautiful")
 local gears = require("gears")
-local menubar = require("menubar")
 local hotkeys_popup = require("awful.hotkeys_popup")
 require("awful.hotkeys_popup.keys")
 
@@ -21,6 +20,7 @@ end
 function M.setup(modkey, terminal, menus, L)
 	L = L or {}
 	local scrolling, treetile = L.scrolling, L.treetile
+
 	-- The screen keys act on: the focused client's screen, else the one under the mouse
 	-- (awful.screen.focused() alone is always the mouse screen, while the treetile/scrolling
 	-- helpers act on the focused client's screen).
@@ -37,31 +37,51 @@ function M.setup(modkey, terminal, menus, L)
 			awful.layout.set(l, t)
 		end
 	end
-	-- hjkl: no scrolling h/l andam pela faixa de colunas; nos demais, por direção
-	local function vim_focus(dir)
-		if scrolling and cur_layout() == scrolling and (dir == "left" or dir == "right") then
-			scrolling.focus(dir == "right" and 1 or -1)
-		elseif cur_layout() == L.bling.mstab and (dir == "down" or dir == "up") and client.focus and not client.focus.floating then
-			awful.client.focus.byidx(dir == "down" and 1 or -1)
+
+	-- dwm-style stack focus & reorder (matching mango: Mod+j/k, Mod+Shift+j/k, Mod+h/l)
+	local function focus_stack(delta)
+		if scrolling and cur_layout() == scrolling then
+			scrolling.focus(delta)
 		else
-			awful.client.focus.global_bydirection(dir)
+			awful.client.focus.byidx(delta)
 		end
 		if client.focus then
 			client.focus:raise()
 		end
 	end
-	local function vim_move(dir)
-		if scrolling and cur_layout() == scrolling and (dir == "left" or dir == "right") then
-			scrolling.swap(dir == "right" and 1 or -1)
-		elseif cur_layout() == L.bling.mstab and (dir == "down" or dir == "up") then
-			awful.client.swap.byidx(dir == "down" and 1 or -1)
-		elseif screen.count() == 1 then
-			-- global_bydirection ends with awful.screen.focus(), which warps the pointer
-			awful.client.swap.bydirection(dir)
+	local function move_stack(delta)
+		if scrolling and cur_layout() == scrolling then
+			scrolling.swap(delta)
 		else
-			awful.client.swap.global_bydirection(dir)
+			awful.client.swap.byidx(delta)
 		end
 	end
+	local function resize_master(delta)
+		if scrolling and cur_layout() == scrolling then
+			scrolling.step_width(nil, delta > 0 and 0.1 or -0.1)
+		elseif treetile and cur_layout() == treetile then
+			treetile.resize_horizontal(delta)
+		else
+			awful.tag.incmwfact(delta)
+		end
+	end
+	local function resize_client(dx, dy)
+		local c = client.focus
+		if c and (c.floating or cur_layout() == awful.layout.suit.floating) then
+			c:relative_move(0, 0, dx, dy)
+			return
+		end
+		if dx ~= 0 then
+			resize_master(dx > 0 and 0.05 or -0.05)
+		elseif dy ~= 0 then
+			if treetile and cur_layout() == treetile then
+				treetile.resize_vertical(dy > 0 and 0.05 or -0.05)
+			else
+				awful.client.incwfact(dy > 0 and 0.05 or -0.05)
+			end
+		end
+	end
+
 	-- Cycle through the stacked slave "tabs" of the mstab layout (falls back to plain focus cycling)
 	local function tab_cycle(delta)
 		local s = awful.screen.focused()
@@ -87,8 +107,13 @@ function M.setup(modkey, terminal, menus, L)
 		end
 		nxt:emit_signal("request::activate", "tab_cycle", { raise = true })
 	end
+
 	local globalkeys = gears.table.join(
-		-- AwesomeWM & built-in help / prompts / menus
+		-- Sessão & ajuda
+		awful.key({ modkey }, "F1", hotkeys_popup.show_help, {
+			description = "mostrar atalhos",
+			group = "awesome",
+		}),
 		awful.key({ modkey, "Shift" }, "slash", hotkeys_popup.show_help, {
 			description = "mostrar atalhos",
 			group = "awesome",
@@ -126,7 +151,7 @@ function M.setup(modkey, terminal, menus, L)
 			group = "awesome",
 		}),
 
-		-- Programas e utilitários
+		-- Programas e utilitários (igual ao mango)
 		awful.key({ modkey }, "Return", function()
 			awful.spawn(terminal)
 		end, {
@@ -140,7 +165,7 @@ function M.setup(modkey, terminal, menus, L)
 			group = "launcher",
 		}),
 		awful.key({ modkey, "Shift" }, "d", function()
-			awful.spawn("rofi -show drun")
+			awful.spawn("rice-config --launch")
 		end, {
 			description = "rofi drun",
 			group = "launcher",
@@ -163,6 +188,17 @@ function M.setup(modkey, terminal, menus, L)
 			description = "escolher wallpaper (iris)",
 			group = "launcher",
 		}),
+		awful.key({ modkey }, "b", function()
+			local s = awful.screen.focused()
+			if s and s.mywibox then
+				s.mywibox.visible = not s.mywibox.visible
+			end
+		end, {
+			description = "alternar barra",
+			group = "screen",
+		}),
+
+		-- Screenshots (igual ao mango)
 		awful.key({ modkey }, "s", function()
 			awful.spawn.with_shell("xfce4-screenshooter -r -c")
 		end, {
@@ -182,38 +218,92 @@ function M.setup(modkey, terminal, menus, L)
 			group = "launcher",
 		}),
 
-		-- Foco e troca na pilha (vim + setas)
+		-- Foco e ordem na pilha (estilo dwm/mango: j/k + setas)
+		awful.key({ modkey }, "j", function()
+			focus_stack(1)
+		end, {
+			description = "focar próxima janela na pilha",
+			group = "client",
+		}),
+		awful.key({ modkey }, "k", function()
+			focus_stack(-1)
+		end, {
+			description = "focar janela anterior na pilha",
+			group = "client",
+		}),
 		awful.key({ modkey }, "Down", function()
-			awful.client.focus.byidx(1)
+			focus_stack(1)
 		end, {
 			description = "focar próxima janela",
 			group = "client",
 		}),
 		awful.key({ modkey }, "Up", function()
-			awful.client.focus.byidx(-1)
+			focus_stack(-1)
 		end, {
 			description = "focar janela anterior",
 			group = "client",
 		}),
+		awful.key({ modkey, "Shift" }, "j", function()
+			move_stack(1)
+		end, {
+			description = "mover janela adiante na pilha",
+			group = "client",
+		}),
+		awful.key({ modkey, "Shift" }, "k", function()
+			move_stack(-1)
+		end, {
+			description = "mover janela atrás na pilha",
+			group = "client",
+		}),
 		awful.key({ modkey, "Shift" }, "Down", function()
-			awful.client.swap.byidx(1)
+			move_stack(1)
 		end, {
 			description = "mover janela adiante",
 			group = "client",
 		}),
 		awful.key({ modkey, "Shift" }, "Up", function()
-			awful.client.swap.byidx(-1)
+			move_stack(-1)
 		end, {
 			description = "mover janela atrás",
 			group = "client",
 		}),
-		awful.key({ modkey }, "Tab", function()
+		awful.key({ modkey, "Shift" }, "Left", function()
+			if scrolling and cur_layout() == scrolling then
+				scrolling.swap(-1)
+			else
+				awful.client.swap.bydirection("left")
+			end
+		end, {
+			description = "trocar janela p/ esquerda",
+			group = "client",
+		}),
+		awful.key({ modkey, "Shift" }, "Right", function()
+			if scrolling and cur_layout() == scrolling then
+				scrolling.swap(1)
+			else
+				awful.client.swap.bydirection("right")
+			end
+		end, {
+			description = "trocar janela p/ direita",
+			group = "client",
+		}),
+		awful.key({ modkey }, "Tab", awful.tag.history.restore, {
+			description = "alternar para tag anterior",
+			group = "tag",
+		}),
+		awful.key({ modkey, "Shift" }, "Tab", function()
 			awful.client.focus.history.previous()
 			if client.focus then
 				client.focus:raise()
 			end
 		end, {
 			description = "janela anterior",
+			group = "client",
+		}),
+		awful.key({ "Mod1" }, "Tab", function()
+			focus_stack(1)
+		end, {
+			description = "ciclar janelas (Alt+Tab)",
 			group = "client",
 		}),
 		awful.key({ modkey }, "u", awful.client.urgent.jumpto, {
@@ -230,43 +320,27 @@ function M.setup(modkey, terminal, menus, L)
 			group = "client",
 		}),
 
-		-- Área master / colunas / layouts / gaps / barra
-		awful.key({ modkey, "Control" }, "h", function()
-			if treetile and cur_layout() == treetile then
-				treetile.resize_horizontal(-0.05)
-			else
-				awful.tag.incmwfact(-0.05)
-			end
+		-- Área master / tamanho (igual ao mango: Mod+h/l e setas = mfact, Mod+i/p = nmaster, Mod+Ctrl+hjkl = resize)
+		awful.key({ modkey }, "h", function()
+			resize_master(-0.05)
 		end, {
-			description = "redimensionar largura ← (vim)",
-			group = "vim",
+			description = "diminuir área master",
+			group = "layout",
+		}),
+		awful.key({ modkey }, "l", function()
+			resize_master(0.05)
+		end, {
+			description = "aumentar área master",
+			group = "layout",
 		}),
 		awful.key({ modkey }, "Left", function()
-			if treetile and cur_layout() == treetile then
-				treetile.resize_horizontal(-0.05)
-			else
-				awful.tag.incmwfact(-0.05)
-			end
+			resize_master(-0.05)
 		end, {
 			description = "diminuir master",
 			group = "layout",
 		}),
-		awful.key({ modkey, "Control" }, "l", function()
-			if treetile and cur_layout() == treetile then
-				treetile.resize_horizontal(0.05)
-			else
-				awful.tag.incmwfact(0.05)
-			end
-		end, {
-			description = "redimensionar largura → (vim)",
-			group = "vim",
-		}),
 		awful.key({ modkey }, "Right", function()
-			if treetile and cur_layout() == treetile then
-				treetile.resize_horizontal(0.05)
-			else
-				awful.tag.incmwfact(0.05)
-			end
+			resize_master(0.05)
 		end, {
 			description = "aumentar master",
 			group = "layout",
@@ -283,6 +357,54 @@ function M.setup(modkey, terminal, menus, L)
 			description = "diminuir nº masters",
 			group = "layout",
 		}),
+		awful.key({ modkey, "Control" }, "h", function()
+			resize_client(-50, 0)
+		end, {
+			description = "reduzir largura da janela",
+			group = "layout",
+		}),
+		awful.key({ modkey, "Control" }, "l", function()
+			resize_client(50, 0)
+		end, {
+			description = "aumentar largura da janela",
+			group = "layout",
+		}),
+		awful.key({ modkey, "Control" }, "j", function()
+			resize_client(0, 50)
+		end, {
+			description = "aumentar altura da janela",
+			group = "layout",
+		}),
+		awful.key({ modkey, "Control" }, "k", function()
+			resize_client(0, -50)
+		end, {
+			description = "reduzir altura da janela",
+			group = "layout",
+		}),
+		awful.key({ modkey, "Control" }, "Left", function()
+			resize_client(-50, 0)
+		end, {
+			description = "reduzir largura / estreitar coluna",
+			group = "layout",
+		}),
+		awful.key({ modkey, "Control" }, "Right", function()
+			resize_client(50, 0)
+		end, {
+			description = "aumentar largura / alargar coluna",
+			group = "layout",
+		}),
+		awful.key({ modkey, "Control" }, "Up", function()
+			resize_client(0, -50)
+		end, {
+			description = "reduzir altura da janela",
+			group = "layout",
+		}),
+		awful.key({ modkey, "Control" }, "Down", function()
+			resize_client(0, 50)
+		end, {
+			description = "aumentar altura da janela",
+			group = "layout",
+		}),
 		awful.key({ modkey, "Control", "Shift" }, "h", function()
 			awful.tag.incncol(-1, nil, true)
 		end, {
@@ -295,6 +417,8 @@ function M.setup(modkey, terminal, menus, L)
 			description = "aumentar colunas",
 			group = "layout",
 		}),
+
+		-- Layouts (igual ao mango: n=próximo, Shift+n=seletor, c=tile, f=floating, Shift+space=monocle, o/y/z/g extras)
 		awful.key({ modkey }, "n", function()
 			awful.layout.inc(1)
 		end, {
@@ -302,15 +426,15 @@ function M.setup(modkey, terminal, menus, L)
 			group = "layout",
 		}),
 		awful.key({ modkey, "Shift" }, "n", function()
-			awful.layout.inc(-1)
-		end, {
-			description = "layout anterior",
-			group = "layout",
-		}),
-		awful.key({ modkey, "Shift" }, "space", function()
 			menus.show_layout_switcher()
 		end, {
 			description = "seletor visual de layout",
+			group = "layout",
+		}),
+		awful.key({ modkey }, "c", function()
+			set_layout(awful.layout.suit.tile)
+		end, {
+			description = "layout tiling",
 			group = "layout",
 		}),
 		awful.key({ modkey }, "f", function()
@@ -319,10 +443,10 @@ function M.setup(modkey, terminal, menus, L)
 			description = "layout flutuante",
 			group = "layout",
 		}),
-		awful.key({ modkey }, "c", function()
-			set_layout(awful.layout.suit.tile)
+		awful.key({ modkey, "Shift" }, "space", function()
+			set_layout(awful.layout.suit.max)
 		end, {
-			description = "layout tiling",
+			description = "layout monocle (max)",
 			group = "layout",
 		}),
 		awful.key({ modkey }, "a", function()
@@ -334,57 +458,8 @@ function M.setup(modkey, terminal, menus, L)
 			description = "alternar gaps na tag",
 			group = "layout",
 		}),
-		awful.key({ modkey }, "b", function()
-			local s = awful.screen.focused()
-			if s and s.mywibox then
-				s.mywibox.visible = not s.mywibox.visible
-			end
-		end, {
-			description = "alternar barra",
-			group = "screen",
-		}),
 
-		-- Estilo vim: foco / mover / redimensionar com hjkl (em todos os layouts)
-		awful.key({ modkey }, "h", function()
-			vim_focus("left")
-		end, { description = "focar esquerda (vim)", group = "vim" }),
-		awful.key({ modkey }, "j", function()
-			vim_focus("down")
-		end, { description = "focar abaixo (vim)", group = "vim" }),
-		awful.key({ modkey }, "k", function()
-			vim_focus("up")
-		end, { description = "focar acima (vim)", group = "vim" }),
-		awful.key({ modkey }, "l", function()
-			vim_focus("right")
-		end, { description = "focar direita (vim)", group = "vim" }),
-		awful.key({ modkey, "Shift" }, "h", function()
-			vim_move("left")
-		end, { description = "mover janela p/ esquerda (vim)", group = "vim" }),
-		awful.key({ modkey, "Shift" }, "j", function()
-			vim_move("down")
-		end, { description = "mover janela p/ baixo (vim)", group = "vim" }),
-		awful.key({ modkey, "Shift" }, "k", function()
-			vim_move("up")
-		end, { description = "mover janela p/ cima (vim)", group = "vim" }),
-		awful.key({ modkey, "Shift" }, "l", function()
-			vim_move("right")
-		end, { description = "mover janela p/ direita (vim)", group = "vim" }),
-		awful.key({ modkey, "Control" }, "j", function()
-			if treetile and cur_layout() == treetile then
-				treetile.resize_vertical(0.05)
-			else
-				awful.client.incwfact(0.05)
-			end
-		end, { description = "aumentar altura (vim)", group = "vim" }),
-		awful.key({ modkey, "Control" }, "k", function()
-			if treetile and cur_layout() == treetile then
-				treetile.resize_vertical(-0.05)
-			else
-				awful.client.incwfact(-0.05)
-			end
-		end, { description = "reduzir altura (vim)", group = "vim" }),
-
-		-- Custom layouts: direct selection
+		-- Layouts extras (igual ao mango)
 		awful.key({ modkey }, "o", function()
 			set_layout(scrolling)
 		end, { description = "layout scrolling (estilo niri)", group = "layouts extra" }),
@@ -404,23 +479,7 @@ function M.setup(modkey, terminal, menus, L)
 			set_layout(L.lain.cascade.tile)
 		end, { description = "layout cascade tile (lain)", group = "layouts extra" }),
 
-		-- Scrolling (niri): colunas
-		awful.key({ modkey, "Shift" }, "Left", function()
-			scrolling.swap(-1)
-		end, { description = "mover coluna p/ esquerda (scrolling)", group = "scrolling" }),
-		awful.key({ modkey, "Shift" }, "Right", function()
-			scrolling.swap(1)
-		end, { description = "mover coluna p/ direita (scrolling)", group = "scrolling" }),
-		awful.key({ modkey, "Control" }, "Left", function()
-			if cur_layout() == scrolling then
-				scrolling.step_width(nil, -0.1)
-			end
-		end, { description = "estreitar coluna (scrolling)", group = "scrolling" }),
-		awful.key({ modkey, "Control" }, "Right", function()
-			if cur_layout() == scrolling then
-				scrolling.step_width(nil, 0.1)
-			end
-		end, { description = "alargar coluna (scrolling)", group = "scrolling" }),
+		-- Scrolling (niri)
 		awful.key({ modkey, "Control" }, "o", function()
 			if cur_layout() == scrolling then
 				scrolling.cycle_width()
@@ -448,18 +507,6 @@ function M.setup(modkey, terminal, menus, L)
 				treetile.swap(client.focus)
 			end
 		end, { description = "trocar os dois lados da divisão (treetile)", group = "treetile" }),
-		awful.key({ modkey, "Control" }, "Up", function()
-			if cur_layout() ~= treetile then
-				return
-			end
-			treetile.resize_vertical(-0.05)
-		end, { description = "reduzir altura (treetile)", group = "treetile" }),
-		awful.key({ modkey, "Control" }, "Down", function()
-			if cur_layout() ~= treetile then
-				return
-			end
-			treetile.resize_vertical(0.05)
-		end, { description = "aumentar altura (treetile)", group = "treetile" }),
 
 		-- Mstab: navegação por abas
 		awful.key({ modkey, "Control" }, "Tab", function()
@@ -610,6 +657,7 @@ function M.setup(modkey, terminal, menus, L)
 		)
 	end
 
+	-- Janela focada (igual ao mango)
 	local clientkeys = gears.table.join(
 		awful.key({ modkey }, "q", function(c)
 			c:kill()
@@ -642,9 +690,20 @@ function M.setup(modkey, terminal, menus, L)
 			group = "client",
 		}),
 		awful.key({ modkey, "Shift" }, "Return", function(c)
-			c:swap(awful.client.getmaster())
+			local master = awful.client.getmaster(c.screen)
+			if not master then
+				return
+			end
+			if c == master then
+				local tiled = awful.client.tiled(c.screen)
+				if tiled[2] then
+					c:swap(tiled[2])
+				end
+			else
+				c:swap(master)
+			end
 		end, {
-			description = "mover para master",
+			description = "promover para master (zoom)",
 			group = "client",
 		}),
 		awful.key({ modkey }, "t", function(c)

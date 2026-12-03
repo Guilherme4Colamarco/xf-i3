@@ -101,6 +101,9 @@ let
   fallbackIrisFiles = {
     "colors.json" = pkgs.writeText "iris-colors.json" fallbackColorsJson;
     "colors-kitty.conf" = pkgs.writeText "iris-colors-kitty.conf" fallbackKittyColors;
+    "i3-bar.conf" = pkgs.writeText "iris-i3-bar.conf" (
+      renderIrisTemplate ../../config/iris/templates/i3-bar.conf
+    );
     "i3-colors.conf" = pkgs.writeText "iris-i3-colors.conf" (
       renderIrisTemplate ../../config/iris/templates/i3-colors.conf
     );
@@ -272,6 +275,10 @@ in
         riceScripts
         irisColors
         skippyXd
+        pkgs.i3status
+        pkgs.python3
+        pkgs.pavucontrol
+        pkgs.zenity
       ]
       ++ lib.optionals cfg.enableTerminalStack (
         with pkgs;
@@ -295,8 +302,13 @@ in
       TERMINAL = lib.mkDefault "kitty";
     };
 
+    home.file.".local/bin/i3-bar-status".source = ../../bin/i3-bar-status;
+
     xdg.configFile = {
       "i3/config".text = i3ConfigText;
+      "i3status/config".source = ../../config/i3status/config;
+      "awesome".source = ../../config/awesome;
+      "xfwm4/sxhkdrc".source = ../../config/xfwm4/sxhkdrc;
       "picom/picom.conf".source = ../../config/picom/picom.conf;
       "rofi/config.rasi".source = ../../config/rofi/config.rasi;
       "gtk-3.0/gtk.css".source = ../../config/gtk-3.0/gtk.css;
@@ -337,7 +349,16 @@ in
         exec = ''sh -c "DISPLAY=\\''${DISPLAY%%.0} exec ${skippyXd}/bin/skippy-xd --start-daemon"'';
         icon = "preferences-system-windows";
       };
+      "autostart/caffeine-on.desktop".text = mkAutostart {
+        name = "Cafeína (ligada por padrão)";
+        comment = "Impede a tela de apagar/bloquear por inatividade a cada login";
+        exec = "${riceScripts}/bin/caffeine on";
+        icon = "preferences-desktop-screensaver";
+      };
     }
+    // lib.mapAttrs' (name: _: lib.nameValuePair "oxwm/${name}" {
+      source = ../../config/oxwm + "/${name}";
+    }) (builtins.readDir ../../config/oxwm)
     // lib.optionalAttrs cfg.enableTerminalStack {
       "kitty/kitty.conf".source = ../../config/kitty/kitty.conf;
       "kitty/current-font.conf".text = ''
@@ -370,15 +391,15 @@ in
     # nem skippy-xd.rc via symlink do Home Manager, pois o iris-wall reescreve esses arquivos.
     home.activation.riceSeedIrisCache = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       mkdir -p "${irisCacheDir}"
-      if [ ! -e "${irisCacheDir}/i3-colors.conf" ]; then
-        ${lib.concatStringsSep "\n" (
-          lib.mapAttrsToList (name: src: ''
-            if [ ! -e "${irisCacheDir}/${name}" ]; then
-              install -Dm644 "${src}" "${irisCacheDir}/${name}"
-            fi
-          '') fallbackIrisFiles
-        )}
-      fi
+      ${lib.concatStringsSep "\n" (
+        lib.mapAttrsToList (name: src: ''
+          if [ ! -e "${irisCacheDir}/${name}" ]; then
+            install -Dm644 "${src}" "${irisCacheDir}/${name}"
+          fi
+        '') fallbackIrisFiles
+      )}
+
+      "${riceScripts}/bin/rice-config" --render-i3-bar
 
       if [ ! -e "${config.xdg.configHome}/btop/themes/iris.theme" ] && [ -e "${irisCacheDir}/btop.theme" ]; then
         install -Dm644 "${irisCacheDir}/btop.theme" "${config.xdg.configHome}/btop/themes/iris.theme"

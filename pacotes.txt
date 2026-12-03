@@ -2,6 +2,11 @@
 # session and window management
 i3-wm
 i3status
+python
+xorg-xprop
+xorg-xset
+pavucontrol
+zenity
 i3lock
 xfwm4
 xfdesktop
@@ -57,3 +62,13 @@ fastfetch
 neovim
 yazi
 cava
+# mango (Wayland session): compositor + Wayland helpers
+mangowm
+awww
+grim
+slurp
+wl-clipboard
+cliphist
+mako
+swaylock
+xdg-desktop-portal-wlr

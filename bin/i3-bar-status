@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Add brightness and click actions to the i3status stream."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import selectors
+import shutil
+import signal
+import subprocess
+import sys
+
+
+HOME = Path.home()
+BRIGHTNESS = shutil.which("brilho") or HOME / ".local/bin/brilho"
+BRIGHTNESS_CACHE = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "brilho/current"
+CAFFEINE = shutil.which("caffeine") or HOME / ".local/bin/caffeine"
+CAFFEINE_STATE = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "caffeine.on"
+SINK = "@DEFAULT_SINK@"
+
+
+def open_tool(*args):
+    try:
+        subprocess.Popen(
+            args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, start_new_session=True
+        )
+    except FileNotFoundError:
+        print(f"i3-bar-status: {args[0]} is unavailable", file=sys.stderr)
+
+
+def handle_click(event, status):
+    name, button = event.get("name"), event.get("button")
+    if name == "brightness":
+        if button == 1:
+            open_tool(BRIGHTNESS, "menu")
+        elif button in (4, 5):
+            subprocess.run(
+                [BRIGHTNESS, "up" if button == 4 else "down", "5"],
+                stdout=subprocess.DEVNULL,
+                check=False,
+            )
+    elif name == "volume":
+        if button == 1:
+            open_tool("pavucontrol")
+        elif button in (2, 3, 4, 5):
+            if button in (2, 3):
+                command = ["pactl", "set-sink-mute", SINK, "toggle"]
+            else:
+                command = ["pactl", "set-sink-volume", SINK, "+5%" if button == 4 else "-5%"]
+            if shutil.which("pactl") and subprocess.run(command, check=False).returncode == 0:
+                status.send_signal(signal.SIGUSR1)
+    elif name == "tztime" and button == 1:
+        open_tool("zenity", "--calendar", "--title=Calendário")
+    elif name == "caffeine" and button == 1:
+        subprocess.run([CAFFEINE, "toggle"], stdout=subprocess.DEVNULL, check=False)
+
+
+def stream(status, hidden):
+    brightness_available = "brightness" not in hidden and os.access(BRIGHTNESS, os.X_OK)
+    if brightness_available and not BRIGHTNESS_CACHE.is_file():
+        open_tool(BRIGHTNESS, "get")
+    caffeine_available = "caffeine" not in hidden and os.access(CAFFEINE, os.X_OK)
+
+    print(json.dumps({"version": 1, "click_events": True}))
+    print("[", flush=True)
+    blocks = []
+    previous = None
+    with selectors.DefaultSelector() as selector:
+        selector.register(status.stdout, selectors.EVENT_READ, "status")
+        selector.register(sys.stdin, selectors.EVENT_READ, "click")
+        pending = {"status": b"", "click": b""}
+        while True:
+            for key, _ in selector.select(timeout=0.5):
+                chunk = os.read(key.fd, 8192)
+                if not chunk:
+                    return
+                source = key.data
+                *lines, pending[source] = (pending[source] + chunk).split(b"\n")
+                for line in lines:
+                    line = line.strip().strip(b",").strip()
+                    if source == "click" and line.startswith(b"{"):
+                        event = json.loads(line)
+                        if event.get("name") not in hidden:
+                            handle_click(event, status)
+                    elif source == "status" and line.startswith(b"[") and line != b"[":
+                        blocks = [block for block in json.loads(line) if block.get("name") not in hidden]
+
+            displayed = blocks
+            if brightness_available:
+                try:
+                    level = BRIGHTNESS_CACHE.read_text().strip()
+                except OSError:
+                    level = ""
+                label = f"󰃠 {level}%" if level.isdecimal() else "󰃠"
+                displayed = [{"name": "brightness", "full_text": label}] + blocks
+            if caffeine_available:
+                label = "󰅶" if CAFFEINE_STATE.exists() else "󰾪"
+                displayed = [{"name": "caffeine", "full_text": label}] + displayed
+            if displayed != previous:
+                prefix = "" if previous is None else ","
+                print(prefix + json.dumps(displayed), flush=True)
+                previous = displayed
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for item in ("brightness", "volume", "clock", "caffeine"):
+        parser.add_argument(f"--hide-{item}", action="store_true")
+    options = parser.parse_args()
+    hidden = {name for flag, name in ((options.hide_brightness, "brightness"),
+                                      (options.hide_volume, "volume"),
+                                      (options.hide_clock, "tztime"),
+                                      (options.hide_caffeine, "caffeine")) if flag}
+    config_home = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+    config = HOME / ".cache/iris/i3status.conf"
+    if not config.is_file():
+        config = config_home / "i3status/config"
+    with subprocess.Popen(["i3status", "-c", config], stdout=subprocess.PIPE) as status:
+        try:
+            stream(status, hidden)
+        except BrokenPipeError:
+            pass
+        finally:
+            status.terminate()
+
+
+if __name__ == "__main__":
+    main()

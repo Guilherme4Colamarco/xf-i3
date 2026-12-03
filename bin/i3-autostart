@@ -40,6 +40,9 @@ if command -v skippy-xd >/dev/null 2>&1 && ! pgrep -u "$UID" -f 'skippy-xd --sta
     DISPLAY="${DISPLAY%.0}" skippy-xd --start-daemon >/dev/null 2>&1 &
 fi
 
+# Caffeine: inhibit screen lock/DPMS by default (idempotent; safe to re-run)
+[[ -x "$HOME/.local/bin/caffeine" ]] && "$HOME/.local/bin/caffeine" on >/dev/null 2>&1
+
 # Notifications, polkit, power, clipboard, tray applets, Thunar daemon
 run_once_match "xfce4-notifyd" /usr/lib/xfce4/notifyd/xfce4-notifyd
 run_once_match "polkit-gnome-authentication-agent-1" /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1

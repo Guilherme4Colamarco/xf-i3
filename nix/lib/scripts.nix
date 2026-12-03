@@ -24,6 +24,9 @@ let
       rofi
       libnotify
       i3
+      python3
+      xprop
+      xset
       xfconf
       glib
       fish
@@ -38,6 +41,9 @@ let
     "i3-dynamic-ws"
     "i3-desktop-mode"
     "i3-xfce-wsnames"
+    "rice-config"
+    "oxwm-session"
+    "caffeine"
   ];
 in
 pkgs.stdenv.mkDerivation {

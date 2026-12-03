@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# mango-layouts: rofi gallery to pick the layout of the focused tag
+# (Super+Shift+n, left click on the bar's layout module).
+#
+# Each layout gets a small SVG thumbnail drawn with the iris palette
+# (~/.cache/iris/layouts/*.svg, regenerated whenever colors.json changes).
+# The list of layouts comes from `mmsg get layouts`; names this script does not
+# know about (newer mango) are appended with a generic icon.
+set -uo pipefail
+
+command -v mmsg >/dev/null && command -v jq >/dev/null || exit 1
+
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/iris"
+ICONS="$CACHE/layouts"
+COLORS="$CACHE/colors.json"
+THEME="${XDG_CONFIG_HOME:-$HOME/.config}/rofi/mango-layouts.rasi"
+
+# gallery order (rows of 5); unknown layouts go at the end
+ORDER=(tile right_tile center_tile vertical_tile dwindle
+       scroller vertical_scroller monocle deck vertical_deck
+       grid vertical_grid fair vertical_fair)
+
+declare -A LABEL=(
+    [tile]="Tile"  [right_tile]="Right"  [center_tile]="Center"  [vertical_tile]="Top"
+    [dwindle]="Dwindle"  [scroller]="Scroller"  [vertical_scroller]="V-Scroller"
+    [monocle]="Monocle"  [deck]="Deck"  [vertical_deck]="V-Deck"
+    [grid]="Grid"  [vertical_grid]="V-Grid"  [fair]="Fair"  [vertical_fair]="V-Fair"
+)
+
+# Thumbnails: windows as "x,y,w,h" in a 64x44 box, drawn in order; "*" marks the
+# focused window (drawn in the accent color, so put it last when cards overlap).
+declare -A RECTS=(
+    [tile]="*3,3,34,38 40,3,21,17.5 40,23.5,21,17.5"
+    [right_tile]="*27,3,34,38 3,3,21,17.5 3,23.5,21,17.5"
+    [center_tile]="3,3,14,38 47,3,14,38 *20,3,24,38"
+    [vertical_tile]="*3,3,58,21 3,27,27.5,14 33.5,27,27.5,14"
+    [dwindle]="*3,3,28,38 34,3,27,17.5 34,23.5,12,17.5 49,23.5,12,17.5"
+    [scroller]="-10,3,26,38 48,3,26,38 *19,3,26,38"
+    [vertical_scroller]="3,-5,58,16 3,33,58,16 *3,14,58,16"
+    [monocle]="11,3,50,30 7,7,50,30 *3,11,50,30"
+    [deck]="46,3,15,32 43,6,15,32 40,9,15,32 *3,3,34,38"
+    [vertical_deck]="11,25,50,10 7,28,50,10 3,31,50,10 *3,3,58,19"
+    [grid]="*3,3,27.5,17.5 33.5,3,27.5,17.5 3,23.5,27.5,17.5 33.5,23.5,27.5,17.5"
+    [vertical_grid]="*3,3,27.5,17.5 3,23.5,27.5,17.5 33.5,3,27.5,38"
+    [fair]="*3,3,17.3,17.5 23.3,3,17.3,17.5 43.7,3,17.3,17.5 3,23.5,27.5,17.5 33.5,23.5,27.5,17.5"
+    [vertical_fair]="*3,3,27.5,10.7 3,16.7,27.5,10.7 3,30.3,27.5,10.7 33.5,3,27.5,17.5 33.5,23.5,27.5,17.5"
+    [generic]="*3,3,58,38"
+)
+
+gen_icons() {
+    [[ -f $ICONS/.stamp && $ICONS/.stamp -nt $COLORS ]] && return
+    local accent=#9ba7bf dim=#6b6969 bg=#222020
+    [[ -f $COLORS ]] && read -r accent dim bg < <(jq -r '[.accent, .dim, .bg] | join(" ")' "$COLORS")
+    mkdir -p "$ICONS"
+    local name r x y w h fill op
+    for name in "${!RECTS[@]}"; do
+        {
+            echo '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="88" viewBox="0 0 64 44">'
+            for r in ${RECTS[$name]}; do
+                fill=$dim op=0.55
+                [[ $r == \** ]] && { fill=$accent op=1; r=${r#\*}; }
+                IFS=, read -r x y w h <<<"$r"
+                echo "<rect x=\"$x\" y=\"$y\" width=\"$w\" height=\"$h\" rx=\"2.5\" fill=\"$fill\" fill-opacity=\"$op\" stroke=\"$bg\" stroke-width=\"1.2\"/>"
+            done
+            echo '</svg>'
+        } >"$ICONS/$name.svg"
+    done
+    touch "$ICONS/.stamp"
+}
+gen_icons
+
+# mango's layouts as "name<TAB>symbol", then put them in gallery order
+declare -A SYM=()
+mapfile -t found < <(mmsg get layouts | jq -r '.layouts[] | "\(.name)\t\(.symbol)"')
+((${#found[@]})) || exit 1
+for row in "${found[@]}"; do SYM[${row%%$'\t'*}]=${row#*$'\t'}; done
+names=()
+for n in "${ORDER[@]}"; do [[ -n ${SYM[$n]:-} ]] && names+=("$n"); done
+for n in "${!SYM[@]}"; do [[ " ${names[*]} " == *" $n "* ]] || names+=("$n"); done
+
+# current layout symbol + active tag (index, window count) of the focused monitor
+read -r cur_sym tag_idx tag_n < <(mmsg get all-monitors | jq -r '
+    .monitors | map(select(.active))[0] as $m
+    | ($m.tags | map(select(.is_active))[0]) as $t
+    | "\($m.layout_symbol) \($t.index // "?") \($t.client_count // 0)"')
+
+cur_name="" sel=0 labels=() icons=() actives=()
+for i in "${!names[@]}"; do
+    n=${names[$i]} icon=$ICONS/${n}.svg active=false label=${LABEL[$n]:-$n}
+    [[ -f $icon ]] || icon=$ICONS/generic.svg
+    if [[ -n ${cur_sym:-} && ${SYM[$n]} == "$cur_sym" ]]; then
+        active=true cur_name=$label sel=$i label="● $label"
+    fi
+    labels+=("$label") icons+=("$icon") actives+=("$active")
+done
+
+# rofi dmenu rows: "text\0icon\x1f<path>\x1factive\x1f<bool>"; written straight to the
+# pipe because command substitution would drop the NUL bytes
+rows() {
+    local i
+    for i in "${!labels[@]}"; do
+        printf '%s\0icon\x1f%s\x1factive\x1f%s\n' "${labels[$i]}" "${icons[$i]}" "${actives[$i]}"
+    done
+}
+
+plural="windows"; [[ ${tag_n:-0} == 1 ]] && plural="window"
+mesg="Tag ${tag_idx:-?} · ${tag_n:-0} $plural · ${cur_name:-?}"
+
+idx=$(rows |
+    rofi -dpi 125 -dmenu -i -p "Layout" -format i -selected-row "$sel" -show-icons -no-custom \
+        -mesg "$mesg" \
+        -kb-move-char-back "Control+b" -kb-move-char-forward "Control+f" \
+        -kb-row-left "Left,Control+h" -kb-row-right "Right,Control+l" \
+        -kb-row-up "Up,Control+k" -kb-row-down "Down,Control+j" \
+        -theme-str "@import \"$THEME\"") || exit 0
+
+[[ $idx =~ ^[0-9]+$ ]] && mmsg dispatch "setlayout,${names[$idx]}" >/dev/null

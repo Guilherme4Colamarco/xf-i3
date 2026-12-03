@@ -165,7 +165,7 @@ bindsym Mod1+Tab exec --no-startup-id DISPLAY=${DISPLAY%.0} skippy-xd --expose
 # ── programs & menus (rofi) ──────────────────────────────────────────────────
 bindsym $mod+Return exec --no-startup-id $term
 bindsym $mod+e exec --no-startup-id $files
-bindsym $mod+d exec --no-startup-id rofi -show drun
+bindsym $mod+d exec --no-startup-id $bin/rice-config --launch
 bindsym $mod+Shift+d exec --no-startup-id rofi -show run
 bindsym $mod+Shift+b exec --no-startup-id $bin/iris-wall --pick
 bindsym $mod+p exec --no-startup-id xfce4-display-settings --minimal

@@ -1,2 +1,4 @@
 # instalar.sh move arquivos reais substituídos por symlinks para cá
 .antes/
+__pycache__/
+*.pyc

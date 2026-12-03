@@ -6,3 +6,5 @@ skippy-xd-git
 # Bibata-Modern-Ice cursor: currently comes from ryoku-cursors ([ryoku] repo).
 # On a machine without that repo, use the AUR package:
 # bibata-cursor-theme-bin
+# mango bar
+mangobar-git

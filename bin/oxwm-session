@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# oxwm-session: menu de sessão no rofi (bloquear, sair, suspender, reiniciar, desligar).
+# O xfce4-session-logout não serve aqui: ele precisa do xfce4-session, que não roda no oxwm.
+set -uo pipefail
+
+choice=$(printf '%s\n' \
+    "Bloquear" "Suspender" "Sair" "Reiniciar" "Desligar" \
+    | rofi -dmenu -i -l 5 -p "Sessão") || exit 0
+
+confirm() {
+    [[ "$(printf 'Não\nSim\n' | rofi -dmenu -i -l 2 -p "$1?")" == "Sim" ]]
+}
+
+case "$choice" in
+    Bloquear)  xfce4-screensaver-command --lock ;;
+    Suspender) systemctl suspend ;;
+    Sair)      confirm "Sair" && loginctl terminate-session "${XDG_SESSION_ID:-}" ;;
+    Reiniciar) confirm "Reiniciar" && systemctl reboot ;;
+    Desligar)  confirm "Desligar" && systemctl poweroff ;;
+esac
