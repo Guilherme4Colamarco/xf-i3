@@ -239,6 +239,21 @@ local function sync_titlebar(c)
 	else
 		c.shape = gears.shape.rectangle
 	end
+
+	-- Hiding the titlebar after entering fullscreen leaves a top gap of the
+	-- titlebar's height; re-apply full screen geometry to cover the whole screen.
+	if c.fullscreen then
+		c.border_width = 0
+		c:geometry(c.screen.geometry)
+		c:raise()
+		gears.timer.delayed_call(function()
+			if c.valid and c.fullscreen then
+				c.border_width = 0
+				c:geometry(c.screen.geometry)
+				c:raise()
+			end
+		end)
+	end
 end
 
 -- Signals
