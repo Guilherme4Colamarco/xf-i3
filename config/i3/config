@@ -23,7 +23,6 @@ include ~/.cache/iris/i3-colors.conf
 default_border normal 3
 default_floating_border normal
 gaps inner 6
-smart_gaps on
 
 # ── behavior ─────────────────────────────────────────────────────────────────
 focus_follows_mouse no
