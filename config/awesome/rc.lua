@@ -427,14 +427,10 @@ client.connect_signal("property::floating", function(c)
 	end
 end)
 
--- Smart borders: hide border when only 1 visible tiled client or in max/fullscreen
+-- Borders: hide border only on fullscreen/maximized clients
 screen.connect_signal("arrange", function(s)
-	local max_layout = s.selected_tag and (s.selected_tag.layout == awful.layout.suit.max)
-	local only_one = #s.tiled_clients == 1
 	for _, c in ipairs(s.clients) do
 		if c.fullscreen or c.maximized then
-			c.border_width = 0
-		elseif (only_one and not c.floating) or (max_layout and not c.floating) then
 			c.border_width = 0
 		else
 			c.border_width = beautiful.border_width

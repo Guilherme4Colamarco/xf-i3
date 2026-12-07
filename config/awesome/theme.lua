@@ -27,9 +27,9 @@ theme.fg_focus = c.accent
 theme.fg_urgent = c.bg
 theme.fg_minimize = c.dim
 
--- Gaps & Borders (smart gaps via gap_single_client = false)
+-- Gaps & Borders
 theme.useless_gap = dpi(6)
-theme.gap_single_client = false
+theme.gap_single_client = true
 theme.border_width = dpi(3)
 theme.border_normal = c.dim
 theme.border_focus = c.accent
