@@ -48,6 +48,7 @@ video/3gpp=mpv.desktop
 video/3gpp2=mpv.desktop
 x-scheme-handler/antigravity=antigravity.desktop
 x-scheme-handler/openmausbot=com.openmausbot.app.desktop
+x-scheme-handler/mailto=helium.desktop
 
 [Added Associations]
 x-scheme-handler/http=xfce4-web-browser.desktop;
@@ -60,7 +61,6 @@ application/xhtml+xml=zen.desktop;
 application/x-extension-xhtml=zen.desktop;
 application/x-extension-xht=zen.desktop;
 x-scheme-handler/antigravity=antigravity.desktop;
-x-scheme-handler/openmausbot=com.openmausbot.app.desktop;
 application/pdf=org.gnome.Papers.desktop;
 text/x-shellscript=kitty-open.desktop;
 application/vnd.microsoft.portable-executable=wine.desktop;

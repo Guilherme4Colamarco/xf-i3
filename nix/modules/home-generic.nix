@@ -55,10 +55,14 @@ let
     }
   ];
 
-  allLinks = parseLinks ../../links.txt ++ lib.optionals cfg.xfce xfceLinks;
+  allLinks =
+    parseLinks ../../links.txt
+    ++ lib.optionals cfg.xfce xfceLinks
+    ++ cfg.extraLinks;
   # skip entries whose source is not in the repo (instalar.sh only warns about them)
   usable = lib.filter (l: builtins.pathExists (src + "/${l.from}")) allLinks;
   ignored = lib.filter (l: !(lib.elem l usable)) allLinks;
+  hasNixCli = cfg.cliFromNix || cfg.nixPackages != [ ];
 in
 {
   options.rice.generic = {
@@ -98,11 +102,41 @@ in
       example = lib.literalExpression "[ pkgs.iris-colors pkgs.skippy-xd ]";
       description = "Extra packages to install from Nix (the flake overlay provides iris-colors and skippy-xd).";
     };
+
+    extraLinks = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.submodule {
+          options = {
+            from = lib.mkOption {
+              type = lib.types.str;
+              description = "Source path relative to repoPath.";
+            };
+            to = lib.mkOption {
+              type = lib.types.str;
+              description = "Destination path relative to $HOME.";
+            };
+          };
+        }
+      );
+      default = [ ];
+      description = "Additional live out-of-store symlinks beyond links.txt.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
     targets.genericLinux.enable = true;
     programs.home-manager.enable = true;
+
+    home.sessionPath = lib.mkIf hasNixCli [ "$HOME/.nix-profile/bin" ];
+
+    xdg.configFile."fish/conf.d/00-nix-profile.fish" = lib.mkIf hasNixCli {
+      text = ''
+        # Managed by Home Manager (rice.generic.cliFromNix / nixPackages)
+        if test -d "$HOME/.nix-profile/bin"
+          fish_add_path --prepend "$HOME/.nix-profile/bin"
+        end
+      '';
+    };
 
     home.file = lib.listToAttrs (
       map (l: {

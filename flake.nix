@@ -137,6 +137,15 @@
       # `bash hm-setup.sh` picks homeConfigurations.$USER; add yours with self.lib.mkHome
       homeConfigurations.geko = self.lib.mkHome { username = "geko"; };
 
+      # Test profile: full config + XFCE (modularized: configs.nix + packages.nix)
+      homeConfigurations.geko-nix = self.lib.mkHome {
+        username = "geko";
+        modules = [
+          ./nix/modules/geko-nix/configs.nix
+          ./nix/modules/geko-nix/packages.nix
+        ];
+      };
+
       checks = forAllSystems (system: {
         iris-colors = self.packages.${system}.iris-colors;
         skippy-xd = self.packages.${system}.skippy-xd;
