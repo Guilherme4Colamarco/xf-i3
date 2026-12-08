@@ -47,9 +47,10 @@ QtObject {
     property bool layoutsOpen: false
     property bool keybindsOpen: false
     property bool controlsOpen: false
+    property bool islandSettingsOpen: false
 
     readonly property bool popupOpen: clipboardOpen || wallpaperOpen || launcherOpen
-        || powerOpen || layoutsOpen || keybindsOpen || controlsOpen
+        || powerOpen || layoutsOpen || keybindsOpen || controlsOpen || islandSettingsOpen
 
     onPopupOpenChanged: {
         if (isI3 && !popupOpen)
@@ -164,6 +165,23 @@ QtObject {
         layoutsOpen = false;
         keybindsOpen = false;
         controlsOpen = false;
+        islandSettingsOpen = false;
+    }
+
+    function openIslandSettings() {
+        closeAllPopups();
+        islandSettingsOpen = true;
+    }
+
+    function closeIslandSettings() {
+        islandSettingsOpen = false;
+    }
+
+    function toggleIslandSettings() {
+        if (islandSettingsOpen)
+            closeIslandSettings();
+        else
+            openIslandSettings();
     }
 
     function openLauncher() {

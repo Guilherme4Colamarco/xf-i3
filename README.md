@@ -82,7 +82,7 @@ XFCE configs are the exception: XFCE itself rewrites those files, so `xfce/` is 
 
 ## Daily usage
 
-- **Quickshell on i3:** the left sidebar follows Iris colors and starts at login. Click a workspace to switch to it, right-click it to move the focused window there, or click the volume, brightness, or clock to open quick controls. `Esc` closes menus. The X11 clipboard history uses `cliphist`, `xclip`, and `python-xlib`. Install `qt6-imageformats` for WebP wallpaper previews.
+- **Quickshell on i3:** the trapezoidal island follows Iris colors and starts at login. Click the gear on the island to configure its size, side, alignment, transparency, shape, and visible items. Settings persist in `~/.config/quickshell-island.conf`. Click a workspace to switch to it, right-click it to move the focused window there, or click the volume, brightness, or clock to open quick controls. `Esc` closes menus. The X11 clipboard history uses `cliphist`, `xclip`, and `python-xlib`. Install `qt6-imageformats` for WebP wallpaper previews.
 - **Change wallpaper:** `Super+Shift+b`, right-click an image in Thunar ("Set as wallpaper"), or `iris-wall path/to/image`. Wallpapers live in `~/Imagens/Wallpapers`. Use `rice-config` to save Auto, Light, or Dark across restores. The Iris flags `--auto`, `-d`, and `-l` override it for one run.
 - **Change a color or style:** edit the template in `config/iris/templates/` and run `iris-wall --restore`. Do not edit the generated files in `~/.cache/iris`.
 - **Animations, blur, and transparency:** `config/picom/picom.conf`, then `pkill -USR1 -x picom`. "Glass" apps are in the rule with `opacity = 0.92`; remove an app from the list or raise the value to make it more opaque.

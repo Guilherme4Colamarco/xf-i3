@@ -23,3 +23,5 @@ OverlayPanel 1.0 OverlayPanel.qml
 X11FocusOverlay 1.0 X11FocusOverlay.qml
 SidebarBody 1.0 SidebarBody.qml
 X11Sidebar 1.0 X11Sidebar.qml
+singleton IslandSettings 1.0 IslandSettings.qml
+IslandPopup 1.0 IslandPopup.qml

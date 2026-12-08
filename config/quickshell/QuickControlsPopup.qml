@@ -101,9 +101,11 @@ Scope {
             borderColor: Theme.borderSubtle
 
             anchors {
-                left: parent.left
+                left: !Backend.isI3 || IslandSettings.side === "left" ? parent.left : undefined
+                right: Backend.isI3 && IslandSettings.side === "right" ? parent.right : undefined
                 bottom: parent.bottom
-                leftMargin: Theme.sidebarWidth + 12
+                leftMargin: Backend.isI3 ? IslandSettings.width + 18 : Theme.sidebarWidth + 12
+                rightMargin: IslandSettings.width + 18
                 bottomMargin: 10
             }
 

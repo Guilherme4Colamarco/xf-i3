@@ -7,7 +7,11 @@ ShellRoot {
     // i3 only reserves dock space on the top and bottom edges.
     function syncI3SidebarGap() {
         if (Backend.isI3)
-            I3.dispatch("gaps left all set " + (Backend.sidebarVisible ? Theme.sidebarWidth + 6 : 0));
+            {
+                var gap = Backend.sidebarVisible ? IslandSettings.width + 12 : 0;
+                I3.dispatch("gaps left all set " + (IslandSettings.side === "left" ? gap : 0));
+                I3.dispatch("gaps right all set " + (IslandSettings.side === "right" ? gap : 0));
+            }
     }
 
     Component.onCompleted: syncI3SidebarGap()
@@ -15,6 +19,12 @@ ShellRoot {
     Connections {
         target: Backend
         function onSidebarVisibleChanged() { syncI3SidebarGap(); }
+    }
+
+    Connections {
+        target: IslandSettings
+        function onWidthChanged() { syncI3SidebarGap(); }
+        function onSideChanged() { syncI3SidebarGap(); }
     }
 
     Connections {
@@ -51,5 +61,6 @@ ShellRoot {
     LayoutPopup {}
     KeybindsPopup {}
     QuickControlsPopup {}
+    IslandPopup {}
     Osd {}
 }

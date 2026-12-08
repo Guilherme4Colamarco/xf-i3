@@ -8,6 +8,8 @@ import Quickshell.Widgets
 Item {
     id: root
 
+    implicitHeight: topGroup.implicitHeight + bottomGroup.implicitHeight + 24
+
     anchors.fill: parent
 
     required property var hostWindow
@@ -34,7 +36,8 @@ Item {
 
                     // Top group: launcher, overview where available, and workspaces.
                     Column {
-                        Layout.alignment: Qt.AlignLeft
+                        id: topGroup
+                        Layout.alignment: Qt.AlignHCenter
                         spacing: 8
 
                         Capsule {
@@ -82,7 +85,7 @@ Item {
                         }
 
                         Capsule {
-                            visible: wsLoader.status === Loader.Ready
+                            visible: (!Backend.isI3 || IslandSettings.workspaces) && wsLoader.status === Loader.Ready
                                 && wsLoader.item !== null
                                 && wsLoader.item.implicitHeight > 0
 
@@ -101,12 +104,14 @@ Item {
 
                     // Spacer
                     Item {
-                        Layout.fillHeight: true
+                        visible: !Backend.isI3
+                        Layout.fillHeight: !Backend.isI3
                     }
 
                     // Bottom group: Media/Telemetry + System
                     Column {
-                        Layout.alignment: Qt.AlignLeft
+                        id: bottomGroup
+                        Layout.alignment: Qt.AlignHCenter
                         spacing: 8
 
                         Capsule {
@@ -115,7 +120,7 @@ Item {
 
                             PillButton {
                                 height: 34
-                                visible: Backend.mediaVisible
+                                visible: Backend.mediaVisible && (!Backend.isI3 || IslandSettings.media)
                                 active: Backend.mediaPlaying
                                 ledColor: Backend.mediaPlaying ? Theme.accent : Theme.dim
                                 onLeftClicked: Backend.mediaPlayPause()
@@ -132,6 +137,7 @@ Item {
                             }
 
                             LevelPill {
+                                visible: !Backend.isI3 || IslandSettings.volume
                                 icon: Backend.volumeIcon
                                 label: Backend.volumeLabel
                                 percent: Backend.volumePercent
@@ -144,6 +150,7 @@ Item {
                             }
 
                             LevelPill {
+                                visible: !Backend.isI3 || IslandSettings.brightness
                                 icon: Backend.brightnessIcon
                                 label: Backend.brightnessLabel
                                 percent: Backend.brightnessPercent
@@ -154,6 +161,7 @@ Item {
 
                             PillButton {
                                 height: 34
+                                visible: !Backend.isI3 || IslandSettings.caffeine
                                 active: Backend.caffeineActive
                                 ledColor: Backend.caffeineActive ? Theme.accent : "transparent"
                                 onLeftClicked: Backend.toggleCaffeine()
@@ -173,7 +181,7 @@ Item {
 
                             PillButton {
                                 height: 32
-                                visible: (Backend.isMango && Backend.mangoLayoutFor(hostWindow.screen.name) !== "") || Backend.isI3
+                                visible: (Backend.isMango && Backend.mangoLayoutFor(hostWindow.screen.name) !== "") || (Backend.isI3 && IslandSettings.layout)
                                 onLeftClicked: Backend.isI3 ? Backend.i3SwitchLayout() : Backend.mangoSwitchLayout()
                                 onRightClicked: Backend.toggleLayouts()
 
@@ -191,6 +199,7 @@ Item {
 
                             PillButton {
                                 height: 70
+                                visible: !Backend.isI3 || IslandSettings.clock
                                 elevated: false
                                 normalColor: Theme.surfaceRecessed
                                 hoverColor: Theme.surface
@@ -244,7 +253,7 @@ Item {
                                 variant: "recessed"
                                 width: Theme.pillWidth
                                 implicitHeight: trayCol.implicitHeight + 10
-                                visible: hostWindow.screen === Quickshell.screens[0] && trayRepeater.count > 0
+                                visible: (!Backend.isI3 || IslandSettings.tray) && hostWindow.screen === Quickshell.screens[0] && trayRepeater.count > 0
 
                                 Column {
                                     id: trayCol
@@ -297,6 +306,20 @@ Item {
                             }
 
                             PillButton {
+                                visible: Backend.isI3
+                                height: 34
+                                onLeftClicked: Backend.toggleIslandSettings()
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "⚙"
+                                    font.family: Theme.uiFont
+                                    font.pixelSize: 18
+                                    color: Theme.fg
+                                }
+                            }
+
+                            PillButton {
+                                visible: !Backend.isI3 || IslandSettings.power
                                 height: 38
                                 normalColor: Theme.powerBg
                                 hoverColor: Theme.powerHoverBg
