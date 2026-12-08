@@ -82,12 +82,17 @@ function M.setup(modkey, terminal, menus, L)
 		end
 	end
 
-	-- Cycle through the stacked slave "tabs" of the mstab layout (falls back to plain focus cycling)
+	-- Both tabbed layouts use the same order as the visual tab strip.
 	local function tab_cycle(delta)
-		local s = awful.screen.focused()
+		local s = cur_screen()
 		local t = s.selected_tag
+		local layout = awful.layout.get(s)
+		if not t or not L.tabs.is_tabbed(layout) then
+			focus_stack(delta)
+			return
+		end
 		local cls = awful.client.tiled(s)
-		local nm = t and math.min(t.master_count, #cls) or 0
+		local nm = L.tabs.master_count(layout, t, #cls)
 		local slaves = {}
 		for i = nm + 1, #cls do
 			slaves[#slaves + 1] = cls[i]
@@ -101,10 +106,9 @@ function M.setup(modkey, terminal, menus, L)
 				idx = i
 			end
 		end
-		local nxt = slaves[((idx - 1 + delta) % #slaves) + 1]
-		if idx == 0 then
-			nxt = slaves[1]
-		end
+		local next_idx = ((idx - 1 + delta) % #slaves) + 1
+		if idx == 0 then next_idx = delta > 0 and 1 or #slaves end
+		local nxt = slaves[next_idx]
 		nxt:emit_signal("request::activate", "tab_cycle", { raise = true })
 	end
 
@@ -118,7 +122,7 @@ function M.setup(modkey, terminal, menus, L)
 			description = "mostrar atalhos",
 			group = "awesome",
 		}),
-		awful.key({ modkey, "Shift" }, "r", awesome.restart, {
+		awful.key({ modkey }, "r", awesome.restart, {
 			description = "recarregar awesome",
 			group = "awesome",
 		}),
@@ -137,12 +141,6 @@ function M.setup(modkey, terminal, menus, L)
 		end, {
 			description = "bloquear tela",
 			group = "awesome",
-		}),
-		awful.key({ modkey }, "r", function()
-			menus.show_run_prompt()
-		end, {
-			description = "executar comando (modal)",
-			group = "launcher",
 		}),
 		awful.key({ modkey }, "x", function()
 			menus.show_lua_prompt()
@@ -286,6 +284,12 @@ function M.setup(modkey, terminal, menus, L)
 		end, {
 			description = "trocar janela p/ direita",
 			group = "client",
+		}),
+		awful.key({ modkey, "Control" }, "w", function()
+			menus.show_overview(cur_screen())
+		end, {
+			description = "visão geral de áreas e janelas",
+			group = "tag",
 		}),
 		awful.key({ modkey }, "Tab", awful.tag.history.restore, {
 			description = "alternar para tag anterior",
@@ -444,9 +448,9 @@ function M.setup(modkey, terminal, menus, L)
 			group = "layout",
 		}),
 		awful.key({ modkey, "Shift" }, "space", function()
-			set_layout(awful.layout.suit.max)
+			set_layout(L.tabs.max)
 		end, {
-			description = "layout monocle (max)",
+			description = "layout max com abas",
 			group = "layout",
 		}),
 		awful.key({ modkey }, "a", function()
@@ -467,17 +471,11 @@ function M.setup(modkey, terminal, menus, L)
 			set_layout(treetile)
 		end, { description = "layout treetile (estilo i3/bspwm)", group = "layouts extra" }),
 		awful.key({ modkey }, "z", function()
-			set_layout(L.bling.centered)
+			set_layout(L.centered)
 		end, { description = "layout centered (bling)", group = "layouts extra" }),
 		awful.key({ modkey }, "g", function()
-			set_layout(L.bling.mstab)
+			set_layout(L.tabs)
 		end, { description = "layout mstab (master + abas)", group = "layouts extra" }),
-		awful.key({ modkey, "Control" }, "g", function()
-			set_layout(L.lain.cascade)
-		end, { description = "layout cascade (lain)", group = "layouts extra" }),
-		awful.key({ modkey, "Shift" }, "g", function()
-			set_layout(L.lain.cascade.tile)
-		end, { description = "layout cascade tile (lain)", group = "layouts extra" }),
 
 		-- Scrolling (niri)
 		awful.key({ modkey, "Control" }, "o", function()
@@ -508,13 +506,13 @@ function M.setup(modkey, terminal, menus, L)
 			end
 		end, { description = "trocar os dois lados da divisão (treetile)", group = "treetile" }),
 
-		-- Mstab: navegação por abas
+		-- Navegação por abas
 		awful.key({ modkey, "Control" }, "Tab", function()
 			tab_cycle(1)
-		end, { description = "próxima aba (mstab)", group = "mstab" }),
+		end, { description = "próxima aba", group = "layout" }),
 		awful.key({ modkey, "Control", "Shift" }, "Tab", function()
 			tab_cycle(-1)
-		end, { description = "aba anterior (mstab)", group = "mstab" }),
+		end, { description = "aba anterior", group = "layout" }),
 
 		-- Monitores
 		awful.key({ modkey }, "comma", function()

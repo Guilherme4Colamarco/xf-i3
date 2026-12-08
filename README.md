@@ -1,6 +1,8 @@
 # rice: XFCE + i3
 
-CachyOS with **i3** handling window management and **XFCE** handling the rest: panel, tray, notifications, volume, power, screen lock, settings, and Thunar.
+CachyOS with a standalone **i3** session. **Quickshell** provides the sidebar,
+tray, notifications, and desktop menus. Lightweight **XFCE** services provide
+settings, power management, screenshots, and Thunar.
 **iris** extracts colors from the wallpaper and themes everything.
 Monitor DP-0 at 1920x1080 / 165 Hz, 1.3x scaling via DPI (125), Bibata 32 cursor.
 
@@ -14,7 +16,8 @@ XFCE configs are the exception: XFCE itself rewrites those files, so `xfce/` is 
 
 | Folder / file | What it does |
 |---|---|
-| `config/i3/config` | i3: vim keybindings, floating rules, dynamic workspaces, overview |
+| `config/i3/config` | i3: vim keybindings, floating rules, dynamic workspaces |
+| `config/quickshell/` | Iris-themed sidebar and desktop menus for i3/X11 and Mango/Wayland |
 | `config/picom/picom.conf`, `picom-xfwm4.conf` | compositor: animations, blur, shadows, and rounded corners (separate rules for i3 and xfwm4) |
 | `config/xfwm4/sxhkdrc` | app shortcuts used only in the `xfwm4` session (without touching i3) |
 | `config/iris/templates/` | colors generated from the wallpaper: GTK 3/4, panel, notifications, i3, rofi, fish, btop, overview |
@@ -27,10 +30,9 @@ XFCE configs are the exception: XFCE itself rewrites those files, so `xfce/` is 
 | `bin/i3-ws`, `bin/i3-dynamic-ws` | GNOME/niri-style dynamic workspaces (always 1..9 in sequence) |
 | `bin/brilho` | real monitor brightness via DDC/CI, with OSD and panel indicator |
 | `bin/i3-desktop-mode` | toggles the current workspace between tiling and all-floating |
-| `bin/i3-xfce-wsnames` | makes the panel pager display i3 workspace names |
-| `bin/rice-wm`, `rice-session`, `rice-wm-switch`, `rice-picom` | switch between `i3` and `xfwm4` in the XFCE session (via LightDM or terminal) |
+| `bin/rice-picom` | selects the matching `picom` config for `xfwm4` vs tiling WMs |
 | `applications/` | "Wallpaper" in Settings opens the iris-wall picker |
-| `xfce/` | copy of XFCE configs: panel, DPI/theme, monitor, i3 session, shortcuts, notifications, Thunar, default apps |
+| `xfce/` | copy of XFCE configs: panel, DPI/theme, monitor, session, shortcuts, notifications, Thunar, default apps |
 | `pacotes.txt`, `pacotes-aur.txt` | packages required by the rice |
 | `instalar.sh`, `salvar-xfce.sh` | install the rice in place / update the XFCE copy |
 | `links.txt` | source→destination table shared by `instalar.sh` and Home Manager |
@@ -61,15 +63,16 @@ XFCE configs are the exception: XFCE itself rewrites those files, so `xfce/` is 
 | `Super+n` / `Super+Shift+n` | new empty workspace / move window to a new one |
 | `Super+.` / `Super+,` | next / previous (on the last one, `Super+.` creates a new one) |
 | `Super+Shift+.` / `Super+Shift+,` | move window to next / previous |
-| `Super+Tab` / `Super+Shift+Tab` | workspaces overview / current workspace windows (hjkl, Enter, Esc) |
 | `Super+Return` | terminal (kitty) |
 | `Super+e` | Thunar |
-| `Super+d` | Rofi application launcher (fuzzy by default) |
+| `Super+d` | Quickshell app launcher with a Rofi fallback |
 | `Super+Shift+d` | rofi command launcher |
-| `Alt+Tab` | window list |
 | `Ctrl+Esc` / `Alt+F1` | applications menu |
 | `Super+Shift+b` | pick wallpaper (theme updates along with it) |
-| `Super+Shift+v` | clipboard history (Clipman) |
+| `Super+Shift+v` | Quickshell clipboard history (Clipman fallback) |
+| `Super+b` | show or hide the Quickshell sidebar and its left gap |
+| `Super+Ctrl+n` | Quickshell layout picker |
+| `Super+F1` | searchable i3 keybindings |
 | `Super+p` | displays |
 | `Super+Ctrl+-` / `Super+Ctrl+=` | monitor brightness −10% / +10% (with Shift: 2% step); clicking ☀ on the panel picks a level |
 | `Super+Escape` | lock screen |
@@ -79,7 +82,7 @@ XFCE configs are the exception: XFCE itself rewrites those files, so `xfce/` is 
 
 ## Daily usage
 
-- **i3bar:** the compact bar follows Iris colors. Click brightness for presets, volume for the mixer, caffeine (☕/🚫) to toggle screen-lock inhibition, or the date and time for a calendar. Scroll over brightness or volume to adjust by 5%, and middle- or right-click volume to toggle mute.
+- **Quickshell on i3:** the left sidebar follows Iris colors and starts at login. Click a workspace to switch to it, right-click it to move the focused window there, or click the volume, brightness, or clock to open quick controls. `Esc` closes menus. The X11 clipboard history uses `cliphist`, `xclip`, and `python-xlib`. Install `qt6-imageformats` for WebP wallpaper previews.
 - **Change wallpaper:** `Super+Shift+b`, right-click an image in Thunar ("Set as wallpaper"), or `iris-wall path/to/image`. Wallpapers live in `~/Imagens/Wallpapers`. Use `rice-config` to save Auto, Light, or Dark across restores. The Iris flags `--auto`, `-d`, and `-l` override it for one run.
 - **Change a color or style:** edit the template in `config/iris/templates/` and run `iris-wall --restore`. Do not edit the generated files in `~/.cache/iris`.
 - **Animations, blur, and transparency:** `config/picom/picom.conf`, then `pkill -USR1 -x picom`. "Glass" apps are in the rule with `opacity = 0.92`; remove an app from the list or raise the value to make it more opaque.
@@ -99,13 +102,11 @@ There is also a full **NixOS** port via Flake + Home Manager (`nixosModules.defa
 
 See instructions, module options, and a ready-to-use example in [`nix/README.md`](nix/README.md) and [`nix/example/flake.nix`](nix/example/flake.nix).
 
-## Alternative session: XFCE + xfwm4
+## XFCE session (XFCE + xfwm4)
 
-In addition to **XFCE + i3** (default), the rice also supports **XFCE + xfwm4** (traditional floating windows) without conflicting with i3:
+**i3** and **XFCE** are separate entries in the display manager (**i3** starts standalone `i3` via `bin/i3-autostart`, while **Xfce Session** starts standard XFCE + `xfwm4`):
 
-- **Via LightDM (login):** choose **Xfce + xfwm4** on the login screen (`xsessions/xfce-xfwm4.desktop`).
-- **Via terminal:** `rice-wm-switch xfwm4` (or `rice-wm-switch i3` / `rice-wm-switch status`) sets which WM the default **Xfce Session** launches on the next login.
-- Under `xfwm4`: `picom` uses `config/picom/picom-xfwm4.conf`, `sxhkd` loads `config/xfwm4/sxhkdrc` with the same app shortcuts (`Super+Return`, `Super+e`, `Super+d`, `Super+Shift+b`, `Super+Tab`, brightness, etc.), `xfdesktop` manages the desktop, and `iris-wall` updates both the wallpaper and a flat theme for the `xfwm4` titlebar.
+- Under `xfwm4`: `picom` uses `config/picom/picom-xfwm4.conf`, `sxhkd` loads `config/xfwm4/sxhkdrc` (started by `config/autostart/xfwm4-sxhkd.desktop`) with the same app shortcuts (`Super+Return`, `Super+e`, `Super+d`, `Super+Shift+b`, `Super+Tab`, brightness, etc.), `xfdesktop` manages the desktop, and `iris-wall` updates both the wallpaper and a flat theme for the `xfwm4` titlebar.
 - Window and workspace keys in `xfwm4` live in the xfconf `xfwm4/custom` shortcuts (snapshot in `xfce/xfconf/xfce4-keyboard-shortcuts.xml`), mirroring i3 where `xfwm4` can:
 
   | Key | Action |
@@ -116,7 +117,7 @@ In addition to **XFCE + i3** (default), the rice also supports **XFCE + xfwm4** 
   | `Super+f` / `Super+m` | fullscreen / maximize |
   | `Super+r` | resize with the keyboard |
   | `Super+Shift+w` | minimize (Alt+Tab brings it back) |
-  | `Super+1..9`, `Super+0` | workspace 1..9 / 10 ("livre"); `rice-wm` sets 10 workspaces |
+  | `Super+1..9`, `Super+0` | workspace 1..9 / 10 ("livre") |
   | `Super+Shift+1..9`, `Super+Shift+0` | send window to workspace N |
   | `Super+,` / `Super+.` | previous / next workspace |
   | `Super+Shift+,` / `Super+Shift+.` | send window to previous / next workspace |
@@ -127,16 +128,16 @@ In addition to **XFCE + i3** (default), the rice also supports **XFCE + xfwm4** 
 
 ## Desktop preferences
 
-Run `rice-config` from a terminal under i3, AwesomeWM, OXWM, or XFCE. It uses Python 3.9 or newer and `xprop` to detect the active X11 window manager. Use the arrow keys or `j`/`k` to move, Enter to select, and Esc to go back. Review and confirm to apply wallpaper, theme, launcher, and panel changes. The thumbnail picker and path entry both stage the wallpaper until confirmation.
+Run `rice-config` from a terminal under i3, AwesomeWM, or XFCE. It uses Python 3.9 or newer and `xprop` to detect the active X11 window manager. Use the arrow keys or `j`/`k` to move, Enter to select, and Esc to go back. Review and confirm to apply wallpaper, theme, launcher, and panel changes. The thumbnail picker and path entry both stage the wallpaper until confirmation.
 
-- **Rofi** — fuzzy (default) or normal matching. The application launcher uses Super+d in i3 and OXWM, and Super+Shift+d in AwesomeWM and XFCE.
-- **i3 and OXWM** — top or bottom bar. Toggle brightness, volume, clock, and tray individually.
+- **Rofi** — fuzzy (default) or normal matching. This applies to the Rofi fallback on Super+d in i3 and the Rofi launcher on Super+Shift+d in AwesomeWM and XFCE.
+- **i3bar** — when using the classic bar, choose top or bottom and toggle brightness, volume, clock, and tray individually.
 - **AwesomeWM** — left or right sidebar with the same four optional items.
 - **XFCE** — top or bottom and autohide on the first configured panel. Its plugins and their order stay intact.
 
-Preferences are saved to `${XDG_CONFIG_HOME:-~/.config}/rice/settings.json`. After applying OXWM changes, press Super+Shift+R in the OXWM session to reload. Iris generates OXWM's `colors.lua` in the user configuration directory.
+Preferences are saved to `${XDG_CONFIG_HOME:-~/.config}/rice/settings.json`. Iris generates `awesome-colors.lua` in `~/.cache/iris/` for AwesomeWM.
 
-On a first migration with existing local OXWM files, the installer saves originals under `~/rice/.antes/`. With Home Manager, use `home-manager -b rice-backup-$(date +%Y%m%d-%H%M%S) switch --flake path:$HOME/rice#$USER` to preserve conflicting local files next to the new links.
+On a first migration with existing local files, the installer saves originals under `~/rice/.antes/`. With Home Manager, use `home-manager -b rice-backup-$(date +%Y%m%d-%H%M%S) switch --flake path:$HOME/rice#$USER` to preserve conflicting local files next to the new links.
 
 ## AwesomeWM (standalone X11 session)
 
@@ -144,8 +145,10 @@ The installer also links `config/awesome/` to `~/.config/awesome`; it does
 not change the default XFCE session. Install AwesomeWM separately with your
 distribution's package manager, then choose **Awesome** at login. The current
 config includes the per-monitor sidebar (toggle with `Super+b`), Iris colors,
-and the vendored scrolling, tree, Bling, and Lain layouts. The existing
+and the vendored scrolling, tree and Bling layouts. The existing
 `rice-picom`, `iris-wall`, and `brilho` helpers are linked by the same installer.
+
+Use `Super+Shift+Space` for Max with tabs across the work area and `Super+G` for Mstab with a master area beside the tabbed stack. `Super+Ctrl+Tab` and `Super+Ctrl+Shift+Tab` cycle through tabs. `Super+Shift+N` opens the layout picker.
 
 The optional 165 Hz startup setting targets `DP-0` in
 `config/awesome/autostart.lua`; adjust it for different hardware. The
@@ -185,11 +188,11 @@ enable the XFCE + i3 session. AwesomeWM is a separate session.
   opens with `-o font_size=14.5`, rofi with `-dpi 125`, and GTK uses
   `gsettings ... text-scaling-factor 1.3` (ignored on X11, where xsettings wins).
 - Validate with `mango -p -c ~/.config/mango/config.conf`; reload with
-  `Super+Shift+r` or `mmsg dispatch reload_config`.
+  `Super+r` or `mmsg dispatch reload_config`.
 
 | Keys | Action |
 |---|---|
-| `Super+Return` / `Super+d` / `Super+r` / `Super+e` | kitty / apps / run / Thunar |
+| `Super+Return` / `Super+d` / `Super+e` | kitty / apps / Thunar |
 | `Super+j/k`, `Super+Shift+j/k` | focus / swap in stack |
 | `Super+h/l`, `Super+i/p` | master width / master count |
 | `Super+Ctrl+h/j/k/l` | resize window |
@@ -210,3 +213,16 @@ All backups were placed in `~/Documentos/Backups/`:
 - `2026-11-18 xfce antes do i3/`: XFCE and GTK configs from before i3.
 - `2026-11-18 remoção ryoku-pleamar/`: system backups from removing Ryoku, Ryoku data, and `pleamar-arquivo/`. The latter has your Marea and Vitreus commits that never went to GitHub; see `LEIA-ME.txt` inside it.
 - `dotfiles/`: old `.bashrc`.
+
+## AwesomeWM launcher
+
+In AwesomeWM, `Super+d` or the sidebar button opens the unified launcher. Type to search applications, open windows, files in Documents, Downloads and Pictures, and the web. The results can be selected with the arrow keys and opened with Enter. The default Tudo view lists matching open windows first. Tab and Shift+Tab select results, while Left and Right edit the query. Use `!sys pastas` for quick access to Documents, Downloads and Pictures. The calculator accepts `=2+2`.
+
+Web bangs use the Helium catalog, for example `!yt ambient music` or `!gh awesomewm`. The catalog is refreshed in the background when the launcher opens after a week and the last valid copy is retained when offline. Local searches use `!sys arquivos`, `!sys janelas` or `!sys apps` followed by the search term. The launcher does not execute shell commands.
+
+Additional file-search folders can be added one per line to `~/.config/awesome/launcher-paths`. Blank lines and lines starting with `#` are ignored. Tilde and environment variables are expanded.
+
+
+## AwesomeWM workspace overview
+
+Open the overview with `Super+Ctrl+w` or the workspace overview button below the launcher in the sidebar. Click a workspace or use Left and Right to preview it. Open a window with a click, or select it with Tab and press Enter. To move a window, drag it to a workspace tile or select it and press Shift+Left or Shift+Right. Use the **Ir para área** button to switch to the previewed workspace. Escape closes the overview. Off-workspace previews are captured on demand via XComposite and cached in memory. This uses Python Xlib and Pillow (`python-xlib` and `python-pillow` on Arch). Windows that cannot provide a preview show their application icon.

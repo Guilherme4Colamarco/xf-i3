@@ -165,27 +165,24 @@ local scrolling = require("scrolling") -- niri-style scrolling strip (name = "ca
 local treetile = require("treetile") -- i3/bspwm-style binary tree
 treetile.new_focus = true -- new clients take focus via rules (focus = awful.client.focus.filter)
 local bling_layout = require("bling.layout")
-local lain_layout = require("lain.layout")
+local tabs = bling_layout.mstab
 
--- Layouts: native Tile/Floating/Max + 6 custom ones
+-- Keep one full-width tab stack and one master layout with a tabbed stack.
 awful.layout.layouts = {
 	awful.layout.suit.tile,
 	awful.layout.suit.floating,
-	awful.layout.suit.max,
+	tabs.max,
 	scrolling,
 	treetile,
 	bling_layout.centered,
-	bling_layout.mstab,
-	lain_layout.cascade,
-	lain_layout.cascade.tile,
+	tabs,
 }
--- lain default (column_count 1) makes the master cover the cascaded column
-lain_layout.cascade.tile.ncol = 2
 
 -- Menus, wibar, keybinds, rules
 local menus = require("menus").setup(terminal, colors)
+menus.show_overview = require("overview").setup(colors).toggle
 local bar = require("bar")
-local keys = require("keybinds").setup(modkey, terminal, menus, { scrolling = scrolling, treetile = treetile, bling = bling_layout, lain = lain_layout })
+local keys = require("keybinds").setup(modkey, terminal, menus, { scrolling = scrolling, treetile = treetile, centered = bling_layout.centered, tabs = tabs })
 
 root.keys(keys.globalkeys)
 root.buttons(gears.table.join(
@@ -261,7 +258,7 @@ client.connect_signal("manage", function(c)
 	if awesome.startup and not c.size_hints.user_position and not c.size_hints.program_position then
 		awful.placement.no_offscreen(c)
 	elseif not awesome.startup then
-		-- Attach new clients as slave (matches oxwm attach_method = "aside")
+		-- Attach new clients as slave (new windows go to stack)
 		awful.client.setslave(c)
 	end
 	sync_titlebar(c)
@@ -383,7 +380,7 @@ client.connect_signal("request::titlebars", function(c)
 	local lights_width = 3 * dot_size + 2 * dot_gap
 	local side_pad = dpi(14)
 
-	awful.titlebar(c, { size = dpi(32) }):setup({
+		awful.titlebar(c, { size = dpi(28) }):setup({
 		{
 			{
 				traffic_lights,

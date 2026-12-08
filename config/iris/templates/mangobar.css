@@ -1,153 +1,169 @@
 /* iris -> mangobar. Rendered to ~/.cache/iris/mangobar.css and read by
  * ~/.config/mangobar/config.jsonc ("css"). Edit this template, not the copy.
- * Selectors: tags / layout / title / overview / clock / volume / network /
- *            hideclients / tray / custom-<name>. #RRGGBBAA = alpha LAST (the docs say AARRGGBB, but style.c reads RRGGBBAA).
- *
- * Color hierarchy (one rule of thumb, no color per module):
- *   neutral   = surface pill, fg text        (data, network, volume, brightness...)
- *   primary   = accent gradient              (active tag, time)
- *   alert     = red                          (urgent tag, no network, power icon)
- *   glass     = translucent bg               (title, media, empty tags)
+ * #RRGGBBAA = alpha LAST (style.c reads RRGGBBAA).
  */
 
-@define-color bg      {bg};
-@define-color surface {surface};
-@define-color fg      {fg};
-@define-color dim     {dim};
-@define-color accent  {accent};
-@define-color red     {red};
-@define-color green   {green};
-@define-color yellow  {yellow};
+@define-color bg               {bg};
+@define-color surface          {surface};
+@define-color surface-raised   {surface_raised};
+@define-color surface-recessed {surface_recessed};
+@define-color border-subtle    {border_subtle};
+@define-color fg               {fg};
+@define-color dim              {dim};
+@define-color accent           {accent};
+@define-color signal           {signal};
+@define-color red              {red};
+@define-color green            {green};
+@define-color yellow           {yellow};
 
 * {
-    font-family: "JetBrainsMono Nerd Font Propo";
-    font-size: 18px;
+    font-family: "SpaceMono Nerd Font";
+    font-size: 16px;
     font-weight: bold;
 }
 
-/* every module is a pill over a transparent bar; glass by default */
 * {
     color: @fg;
-    background-color: #{bg.strip}e8;
-    padding: 0px 14px;
+    background-color: @surface-raised;
+    padding: 0px 12px;
     margin: 4px 3px;
-    border-radius: -1;
+    border: 1px solid @border-subtle;
+    border-radius: 6px;
 }
 
 #bar {
     background: none;
+    border: none;
     margin: 7px 7px 0px 7px;
 }
 #bar.sel {
     background: none;
+    border: none;
 }
 
 /* ── left: where I am ─────────────────────────────────────── */
 #tags {
-    border-radius: 14px;
-    padding: 0px 12px;
+    font-family: "Doto";
+    border-radius: 6px;
+    padding: 0px 11px;
     margin: 4px 2px;
-    min-width: 30px;
-    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    min-width: 28px;
+    background-color: @surface-raised;
+    border: 1px solid @border-subtle;
     color: @fg;
 }
 #tags.active {
-    border-radius: 14px;
-    background: linear-gradient(to right, @accent, mix(@accent, @yellow, 0.35));
-    color: @bg;
+    background-color: @surface-recessed;
+    border: 1px solid @accent;
+    color: @accent;
 }
 #tags.urgent {
-    background: linear-gradient(to top, @red, mix(@red, @fg, 0.12));
-    color: @bg;
+    background-color: @surface-recessed;
+    border: 1px solid @signal;
+    color: @signal;
 }
 #tags.empty {
-    background: none;
-    background-color: #{bg.strip}e8;
+    background-color: @bg;
+    border: 1px solid @border-subtle;
     color: @dim;
 }
 #tags:hover {
-    background: linear-gradient(to top, mix(@surface, @accent, 0.3), mix(@surface, @accent, 0.4));
+    border: 1px solid @dim;
     color: @fg;
 }
 
 #overview {
-    border-radius: 14px;
-    background: linear-gradient(to right, @accent, mix(@accent, @yellow, 0.35));
-    color: @bg;
+    border-radius: 6px;
+    background-color: @surface-raised;
+    border: 1px solid @border-subtle;
+    color: @accent;
 }
 
 #layout {
-    border-radius: 14px;
-    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    border-radius: 6px;
+    background-color: @surface-raised;
+    border: 1px solid @border-subtle;
     color: @accent;
-    min-width: 58px;
-    margin: 4px 6px 4px 10px;
+    min-width: 56px;
+    margin: 4px 6px 4px 8px;
 }
 
 #title {
-    border-radius: 14px;
-    background-color: #{bg.strip}e8;
+    font-family: "Space Grotesk";
+    border-radius: 6px;
+    background-color: @bg;
+    border: 1px solid @border-subtle;
     color: @fg;
 }
 
 /* ── center: when ─────────────────────────────────────────── */
 #clock.date {
-    border-radius: 14px;
-    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
-    color: @fg;
+    border-radius: 6px;
+    background-color: @surface;
+    border: 1px solid @border-subtle;
+    color: @dim;
     margin: 4px 2px 4px 3px;
 }
 #clock {
-    border-radius: 14px;
-    background: linear-gradient(to right, @accent, mix(@accent, @yellow, 0.35));
-    color: @bg;
+    font-family: "Doto";
+    border-radius: 6px;
+    background-color: @surface-recessed;
+    border: 1px solid @accent;
+    color: @accent;
     margin: 4px 3px 4px 2px;
 }
 
 /* ── right: what is going on ──────────────────────────────── */
 #custom-media {
-    border-radius: 14px;
-    background-color: #{bg.strip}e8;
+    border-radius: 6px;
+    background-color: @surface-recessed;
+    border: 1px solid @accent;
     color: @fg;
     margin: 4px 8px 4px 3px;
 }
 #hideclients {
-    border-radius: 14px;
-    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    border-radius: 6px;
+    background-color: @surface-raised;
+    border: 1px solid @border-subtle;
     color: @fg;
 }
 #tray {
-    border-radius: 14px;
-    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
-    padding: 0px 12px;
+    border-radius: 6px;
+    background-color: @surface-recessed;
+    border: 1px solid @border-subtle;
+    padding: 0px 10px;
 }
 #network {
-    border-radius: 14px;
-    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    border-radius: 6px;
+    background-color: @surface-raised;
+    border: 1px solid @border-subtle;
     color: @fg;
     min-width: 40px;
 }
 #network.disconnected {
-    background: linear-gradient(to top, @red, mix(@red, @fg, 0.12));
-    color: @bg;
+    background-color: @surface-recessed;
+    border: 1px solid @signal;
+    color: @signal;
 }
-/* fixed widths so the bar does not jump when the value changes (5% -> 100%) */
 #volume {
-    border-radius: 14px;
-    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    border-radius: 6px;
+    background-color: @surface-raised;
+    border: 1px solid @border-subtle;
     color: @fg;
     min-width: 96px;
 }
 #custom-brilho {
-    border-radius: 14px;
-    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
+    border-radius: 6px;
+    background-color: @surface-raised;
+    border: 1px solid @border-subtle;
     color: @fg;
     min-width: 96px;
 }
 #custom-power {
-    border-radius: 14px;
-    background: linear-gradient(to top, @surface, mix(@surface, @fg, 0.07));
-    color: @red;
+    border-radius: 6px;
+    background-color: @surface-raised;
+    border: 1px solid @signal;
+    color: @signal;
     min-width: 22px;
     margin: 4px 0px 4px 8px;
 }
@@ -155,14 +171,15 @@
 /* tray menus */
 menu {
     background-color: @bg;
-    border-color: @accent;
-    border-radius: 10px;
+    border: 1px solid @border-subtle;
+    border-radius: 8px;
+    font-family: "Space Grotesk";
     font-size: 13px;
 }
 menuitem {
     color: @fg;
 }
 menuitem:hover {
-    color: @bg;
-    background-color: @accent;
+    color: @accent;
+    background-color: @surface-raised;
 }

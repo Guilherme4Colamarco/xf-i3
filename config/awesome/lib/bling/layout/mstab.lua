@@ -6,6 +6,17 @@ local beautiful = require("beautiful")
 local mylayout = {}
 
 mylayout.name = "mstab"
+mylayout.need_focus_update = true
+mylayout.max = { name = "max+abas", need_focus_update = true }
+
+function mylayout.is_tabbed(layout)
+    return layout == mylayout or layout == mylayout.max
+end
+
+function mylayout.master_count(layout, workspace, window_count)
+    if layout == mylayout.max then return 0 end
+    return math.min(workspace.master_count, window_count)
+end
 
 local tabbar_disable = beautiful.mstab_bar_disable or false
 local tabbar_ontop = beautiful.mstab_bar_ontop or false
@@ -46,7 +57,7 @@ tag.connect_signal("property::selected", function(t)
     end
 end)
 
-function update_tabbar(
+local function update_tabbar(
     clients,
     t,
     top_idx,
@@ -59,7 +70,7 @@ function update_tabbar(
     -- create the list of clients for the tabbar
     local clientlist = bar.layout()
     for idx, c in ipairs(clients) do
-        -- focus with right click, kill with mid click, minimize with left click
+        -- Focus with left click, close with middle click, minimize with right click.
         local buttons = gears.table.join(
             awful.button({}, 1, function()
                 c:raise()
@@ -79,6 +90,7 @@ function update_tabbar(
     -- if no tabbar exists, create one
     if not s.tabbar then
         s.tabbar = wibox({
+            screen = s,
             ontop = tabbar_ontop,
             shape = function(cr, width, height)
                 gears.shape.rounded_rect(cr, width, height, border_radius)
@@ -87,19 +99,8 @@ function update_tabbar(
             visible = true,
         })
 
-        -- Change visibility of the tab bar when layout, selected tag or number of clients (visible, master, slave) changes
-        local function adjust_visibility()
-            local name = awful.layout.getname( awful.layout.get( s ) )
-            s.tabbar.visible = (name == mylayout.name)
-        end
-
-        tag.connect_signal("property::selected", adjust_visibility)
-        tag.connect_signal("property::layout", adjust_visibility)
-        tag.connect_signal("tagged", adjust_visibility)
-        tag.connect_signal("untagged", adjust_visibility)
-        tag.connect_signal("property::master_count", adjust_visibility)
-        client.connect_signal("property::minimized", adjust_visibility)
     end
+    s.tabbar.visible = true
 
     -- update the tabbar size and position (to support gap size change on the fly)
     if tabbar_position == "top" then
@@ -132,12 +133,12 @@ function update_tabbar(
     s.tabbar:setup({ layout = wibox.layout.flex.horizontal, clientlist })
 end
 
-function mylayout.arrange(p)
+local function arrange(p, layout)
     local area = p.workarea
     local t = p.tag or screen[p.screen].selected_tag
     local s = t.screen
     local mwfact = t.master_width_factor
-    local nmaster = math.min(t.master_count, #p.clients)
+    local nmaster = mylayout.master_count(layout, t, #p.clients)
     local nslaves = #p.clients - nmaster
 
     local master_area_width = area.width * mwfact
@@ -150,7 +151,7 @@ function mylayout.arrange(p)
 
     -- Special case: No masters -> full screen slave width
     if nmaster == 0 then
-        master_area_width = 1
+        master_area_width = 0
         slave_area_width = area.width
     end
 
@@ -160,8 +161,11 @@ function mylayout.arrange(p)
         if s.tabbar then
             s.tabbar.visible = false
         end
-        -- otherwise just do tile right
-        awful.layout.suit.tile.right.arrange(p)
+        if layout == mylayout.max then
+            awful.layout.suit.max.arrange(p)
+        else
+            awful.layout.suit.tile.right.arrange(p)
+        end
         return
     end
 
@@ -215,7 +219,7 @@ function mylayout.arrange(p)
             width = slave_area_width - tabbar_width_change,
             height = area.height - tabbar_size_change,
         }
-        if not dont_resize_slaves and idx ~= t.top_idx then
+        if layout == mylayout and not dont_resize_slaves and idx ~= t.top_idx then
             g = {
                 x = area.x + master_area_width + slave_area_width / 4,
                 y = area.y + tabbar_size + area.height / 4,
@@ -237,5 +241,19 @@ function mylayout.arrange(p)
         )
     end
 end
+
+function mylayout.arrange(p)
+    arrange(p, mylayout)
+end
+
+function mylayout.max.arrange(p)
+    arrange(p, mylayout.max)
+end
+
+screen.connect_signal("arrange", function(s)
+    if s.tabbar and not mylayout.is_tabbed(awful.layout.get(s)) then
+        s.tabbar.visible = false
+    end
+end)
 
 return mylayout

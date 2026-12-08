@@ -53,9 +53,9 @@ iconSize = 40
 
 [highlight]
 tint = {accent}
-tintOpacity = 70
+tintOpacity = 55
 tintWindow = true
-tintBorder = 4
+tintBorder = 2
 
 [multiselect]
 tint = {syntax_func}
@@ -79,13 +79,13 @@ offsetY = -8
 width = 0.8
 cornerRadius = 6
 padding = 6
-border = {surface}
-background = {surface}
+border = {border_subtle}
+background = {surface_raised}
 backgroundHighlight = {accent}
-opacity = 225
+opacity = 240
 text = {fg}
 textOutline = {bg}
-font = Sans-11:weight=bold
+font = SpaceMono Nerd Font-10:weight=bold
 
 [bindings]
 enforceFocus = true

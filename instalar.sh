@@ -41,7 +41,7 @@ xfce_restore() {
     # xfconfd reloads XMLs the next time a value is requested
     pkill -x xfconfd 2>/dev/null || true
     pgrep -x xfce4-panel >/dev/null && xfce4-panel -r || true
-    echo "  done. Log out and back in for the session to start with i3."
+    echo "  done. Log out and back in for the XFCE session changes to apply."
 }
 
 pacotes() {
@@ -49,10 +49,6 @@ pacotes() {
     sudo pacman -S --needed $(grep -vE '^\s*(#|$)' "$R/pacotes.txt")
     echo "==> AUR packages"
     yay -S --needed $(grep -vE '^\s*(#|$)' "$R/pacotes-aur.txt")
-    if [ -f "$R/xsessions/xfce-xfwm4.desktop" ]; then
-        echo "==> LightDM session (Xfce + xfwm4)"
-        sudo install -m 644 "$R/xsessions/xfce-xfwm4.desktop" /usr/share/xsessions/xfce-xfwm4.desktop
-    fi
 }
 
 for a in "$@"; do [[ "$a" = --pacotes || "$a" = --packages ]] && pacotes; done

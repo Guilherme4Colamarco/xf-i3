@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Hybrid Nothing OS / industrial matte palette generator wrapping iris."""
+
+from __future__ import annotations
+
+import argparse
+import colorsys
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+CACHE_DIR = Path.home() / ".cache" / "iris"
+SIGNAL_RED = "#d71921"
+HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def parse_hex(color: str) -> tuple[float, float, float]:
+    value = color.lstrip("#")
+    return (
+        int(value[0:2], 16) / 255.0,
+        int(value[2:4], 16) / 255.0,
+        int(value[4:6], 16) / 255.0,
+    )
+
+
+def format_hex(r: float, g: float, b: float) -> str:
+    return "#{:02x}{:02x}{:02x}".format(
+        max(0, min(255, round(r * 255))),
+        max(0, min(255, round(g * 255))),
+        max(0, min(255, round(b * 255))),
+    )
+
+
+def blend_hex(base: str, tint: str, amount: float) -> str:
+    br, bg, bb = parse_hex(base)
+    tr, tg, tb = parse_hex(tint)
+    return format_hex(
+        br + (tr - br) * amount,
+        bg + (tg - bg) * amount,
+        bb + (tb - bb) * amount,
+    )
+
+
+def clamp_hls(color: str, min_l: float, max_l: float, min_s: float | None = None) -> str:
+    r, g, b = parse_hex(color)
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    l = max(min_l, min(max_l, l))
+    if min_s is not None and s > 0.06:
+        s = max(min_s, s)
+    nr, ng, nb = colorsys.hls_to_rgb(h, l, s)
+    return format_hex(nr, ng, nb)
+
+
+def resolve_accent(raw_accent: str, is_dark: bool) -> str:
+    override = os.environ.get("IRIS_ACCENT", "").strip()
+    if override.lower() == "nothing":
+        return SIGNAL_RED
+    if HEX_RE.match(override):
+        return override.lower()
+    if is_dark:
+        return clamp_hls(raw_accent, 0.60, 0.72, min_s=0.45)
+    return clamp_hls(raw_accent, 0.34, 0.46, min_s=0.50)
+
+
+def build_industrial_theme(raw: dict) -> dict:
+    is_dark = bool(raw.get("dark", True))
+    raw_accent = raw.get("accent", "#9d5ecb")
+    if not isinstance(raw_accent, str) or not HEX_RE.match(raw_accent):
+        raw_accent = "#9d5ecb"
+
+    accent = resolve_accent(raw_accent, is_dark)
+    tint = raw_accent
+
+    if is_dark:
+        theme = {
+            "bg": blend_hex("#0e0e10", tint, 0.05),
+            "surface": blend_hex("#18181c", tint, 0.06),
+            "surface_raised": blend_hex("#212126", tint, 0.07),
+            "surface_recessed": blend_hex("#09090b", tint, 0.04),
+            "bevel_light": blend_hex("#303038", tint, 0.06),
+            "bevel_dark": "#040406",
+            "border_subtle": blend_hex("#292930", tint, 0.07),
+            "fg": blend_hex("#f0f0ee", tint, 0.03),
+            "dim": blend_hex("#7a7a82", tint, 0.06),
+            "accent": accent,
+            "signal": SIGNAL_RED,
+            "red": "#e24b50",
+            "green": blend_hex("#53b88b", raw.get("green", "#53b88b"), 0.30),
+            "yellow": blend_hex("#dfb14e", raw.get("yellow", "#dfb14e"), 0.30),
+            "dark": True,
+            "tone_l": 0.07,
+        }
+    else:
+        theme = {
+            "bg": blend_hex("#e6e6e1", tint, 0.05),
+            "surface": blend_hex("#efefe9", tint, 0.05),
+            "surface_raised": blend_hex("#f6f6f2", tint, 0.04),
+            "surface_recessed": blend_hex("#d5d5cf", tint, 0.06),
+            "bevel_light": "#ffffff",
+            "bevel_dark": blend_hex("#bcbcb5", tint, 0.05),
+            "border_subtle": blend_hex("#c9c9c1", tint, 0.06),
+            "fg": "#141416",
+            "dim": blend_hex("#68686e", tint, 0.06),
+            "accent": accent,
+            "signal": SIGNAL_RED,
+            "red": "#c41920",
+            "green": blend_hex("#237a53", raw.get("green", "#237a53"), 0.25),
+            "yellow": blend_hex("#9c6d14", raw.get("yellow", "#9c6d14"), 0.25),
+            "dark": False,
+            "tone_l": 0.90,
+        }
+
+    syntax_keys = [
+        "syntax_keyword",
+        "syntax_string",
+        "syntax_func",
+        "syntax_type",
+        "syntax_const",
+        "syntax_param",
+        "syntax_operator",
+        "syntax_comment",
+    ]
+    for key in syntax_keys:
+        val = raw.get(key)
+        if isinstance(val, str) and HEX_RE.match(val):
+            if key == "syntax_comment":
+                theme[key] = clamp_hls(val, 0.45, 0.58) if is_dark else clamp_hls(val, 0.36, 0.48)
+            else:
+                theme[key] = clamp_hls(val, 0.62, 0.78) if is_dark else clamp_hls(val, 0.28, 0.44)
+        else:
+            theme[key] = theme["dim"] if key == "syntax_comment" else theme["accent"]
+
+    return theme
+
+
+def build_terminal_palette(theme: dict) -> dict[str, str]:
+    return {
+        "color0": theme["bg"],
+        "color1": theme["red"],
+        "color2": theme["green"],
+        "color3": theme["yellow"],
+        "color4": theme["accent"],
+        "color5": theme.get("syntax_keyword", theme["accent"]),
+        "color6": theme.get("syntax_func", theme["accent"]),
+        "color7": theme["dim"],
+        "color8": theme["surface_raised"],
+        "color9": theme["signal"],
+        "color10": theme["green"],
+        "color11": theme["yellow"],
+        "color12": theme["accent"],
+        "color13": theme.get("syntax_keyword", theme["accent"]),
+        "color14": theme.get("syntax_func", theme["accent"]),
+        "color15": theme["fg"],
+    }
+
+
+def hex_to_rgb_string(hex_color: str) -> str:
+    value = hex_color.lstrip("#")
+    return f"{int(value[0:2], 16)}, {int(value[2:4], 16)}, {int(value[4:6], 16)}"
+
+
+def write_outputs_fallback(theme: dict, palette: dict[str, str]) -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    (CACHE_DIR / "colors.json").write_text(json.dumps(theme, indent=2) + "\n")
+
+    shell_lines = [
+        f"{k}='{theme[k]}'\n"
+        for k in ("bg", "fg", "surface", "dim", "accent", "red", "green", "yellow", "signal")
+    ]
+    shell_lines.extend(f"color{i}='{palette[f'color{i}']}'\n" for i in range(16))
+    (CACHE_DIR / "colors.sh").write_text("".join(shell_lines))
+
+    seq = []
+    for i in range(16):
+        c = palette[f"color{i}"].lstrip("#")
+        seq.append(f"\033]4;{i};rgb:{c[0:2]}/{c[2:4]}/{c[4:6]}\033\\")
+    for code, key in (("11", "color0"), ("10", "color15")):
+        c = palette[key].lstrip("#")
+        seq.append(f"\033]{code};rgb:{c[0:2]}/{c[2:4]}/{c[4:6]}\033\\")
+    (CACHE_DIR / "sequences").write_text("".join(seq))
+
+    css_lines = [":root {\n"]
+    for key, value in theme.items():
+        if isinstance(value, str) and value.startswith("#"):
+            css_lines.append(f"    --{key}: {value};\n")
+    css_lines.append("}\n")
+    (CACHE_DIR / "colors.css").write_text("".join(css_lines))
+
+    variables = {**theme, **palette}
+
+    def render_text(content: str) -> str:
+        result = content
+        for key, value in variables.items():
+            if isinstance(value, str):
+                result = result.replace(f"{{{key}}}", value)
+                if value.startswith("#"):
+                    result = result.replace(f"{{{key}.rgb}}", hex_to_rgb_string(value))
+                    result = result.replace(f"{{{key}.strip}}", value.lstrip("#"))
+        return result
+
+    user_templates = Path.home() / ".config" / "iris" / "templates"
+    if user_templates.exists():
+        for tpl in user_templates.iterdir():
+            if tpl.is_file() and not tpl.name.startswith("."):
+                (CACHE_DIR / tpl.name).write_text(render_text(tpl.read_text()))
+
+
+def write_all_outputs(theme: dict, wallpaper: str) -> None:
+    try:
+        from iris import cli as iris_cli
+
+        iris_cli.write_outputs(theme, wallpaper)
+        # Re-write colors-kitty.conf using our updated color8/color9 if needed;
+        # iris_cli.write_outputs already renders built-in + user templates cleanly.
+    except ImportError:
+        palette = build_terminal_palette(theme)
+        write_outputs_fallback(theme, palette)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("wallpaper", nargs="?", help="path to wallpaper")
+    parser.add_argument("-i", "--image", dest="wallpaper_flag", help="wallpaper path")
+    parser.add_argument("--dark", type=int, default=-1, choices=[-1, 0, 1])
+    parser.add_argument("--glass", action="store_true")
+    parser.add_argument("--json-only", action="store_true")
+    args = parser.parse_args()
+
+    wallpaper = args.wallpaper or args.wallpaper_flag
+    if not wallpaper:
+        parser.print_help(sys.stderr)
+        return 1
+
+    cmd = ["iris", "--json-only", "--dark", str(args.dark)]
+    if args.glass:
+        cmd.append("--glass")
+    cmd.append(wallpaper)
+
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    raw = json.loads(proc.stdout)
+    theme = build_industrial_theme(raw)
+
+    if args.json_only:
+        print(json.dumps(theme, indent=2))
+        return 0
+
+    write_all_outputs(theme, wallpaper)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

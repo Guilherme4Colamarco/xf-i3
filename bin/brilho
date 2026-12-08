@@ -35,6 +35,10 @@ current() {
 }
 
 osd() {
+    [[ "${BRILHO_NO_OSD:-0}" == "1" ]] && return 0
+    if [[ -n "${I3SOCK:-}" ]] && qs ipc call osd brightness >/dev/null 2>&1; then
+        return 0
+    fi
     local v=$1 id icon=display-brightness-symbolic args=()
     id=$(cat "$NID" 2>/dev/null)
     [[ $id =~ ^[0-9]+$ ]] && args=(-r "$id")

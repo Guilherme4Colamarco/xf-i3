@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Atalhos XFCE (sxhkd)
+Comment=Atalhos de aplicativos do rice na sessão XFCE + xfwm4
+Exec=sh -c 'pgrep -u "$UID" -x sxhkd >/dev/null || exec sxhkd -c "$HOME/.config/xfwm4/sxhkdrc"'
+Icon=preferences-desktop-keyboard-shortcuts
+OnlyShowIn=XFCE;
+Terminal=false

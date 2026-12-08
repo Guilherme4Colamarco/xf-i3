@@ -1,4 +1,4 @@
--- Idempotent startup commands for AwesomeWM (matching oxwm/autostart.lua).
+-- Idempotent startup commands for AwesomeWM.
 local awful = require("awful")
 
 local user = os.getenv("USER") or ""
@@ -36,7 +36,7 @@ run_once_exact("xfsettingsd", "xfsettingsd")
 run_once_exact("picom", "rice-picom")
 
 -- Generate iris palette cache if missing (wallpaper itself is drawn natively by gears.wallpaper)
-local cache_palette = (os.getenv("HOME") or "") .. "/.cache/iris/oxwm-colors.lua"
+local cache_palette = (os.getenv("HOME") or "") .. "/.cache/iris/awesome-colors.lua"
 local f = io.open(cache_palette, "r")
 if f then
 	f:close()
@@ -49,6 +49,7 @@ run_once_exact("nm-applet", "nm-applet")
 run_once_match("polkit-gnome-authentication-agent-1", "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
 run_once_match("thunar --daemon", "thunar --daemon")
 run_once_exact("xfce4-clipman", "xfce4-clipman")
+run_once_match("(^|/)solaar( |$)", "solaar -w hide")
 
 -- Lock screen daemon ("Bloquear" / suspend use xfce4-screensaver-command --lock)
 run_once_match("(^|/)xfce4-screensaver( |$)", "xfce4-screensaver")

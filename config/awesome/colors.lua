@@ -2,35 +2,53 @@
 local M = {}
 
 local fallback = {
-	bg = "#040404",
-	surface = "#1a1919",
-	fg = "#a9faf9",
-	dim = "#554f4f",
-	accent = "#5af5f4",
-	red = "#b66a54",
-	green = "#54b6a0",
-	yellow = "#c0f910",
+	dark = true,
+	bg = "#0e0e10",
+	surface = "#18181c",
+	surface_raised = "#212126",
+	surface_recessed = "#09090b",
+	bevel_light = "#303038",
+	bevel_dark = "#040406",
+	border_subtle = "#292930",
+	fg = "#f0f0ee",
+	dim = "#7a7a82",
+	accent = "#9d5ecb",
+	signal = "#d71921",
+	red = "#e24b50",
+	green = "#53b88b",
+	yellow = "#dfb14e",
 }
 
 local home = os.getenv("HOME") or ""
 local cache_dir = home .. "/.cache/iris"
 
-local ok, palette = pcall(dofile, cache_dir .. "/oxwm-colors.lua")
+local ok, palette = pcall(dofile, cache_dir .. "/awesome-colors.lua")
 if not ok or type(palette) ~= "table" then
 	palette = fallback
 end
 
 for k, v in pairs(fallback) do
-	if type(palette[k]) ~= "string" or palette[k] == "" then
+	if k == "dark" then
+		if type(palette.dark) ~= "boolean" then
+			palette.dark = v
+		end
+	elseif type(palette[k]) ~= "string" or palette[k] == "" then
 		palette[k] = v
 	end
 end
 
+M.dark = palette.dark
 M.bg = palette.bg
 M.surface = palette.surface
+M.surface_raised = palette.surface_raised
+M.surface_recessed = palette.surface_recessed
+M.bevel_light = palette.bevel_light
+M.bevel_dark = palette.bevel_dark
+M.border_subtle = palette.border_subtle
 M.fg = palette.fg
 M.dim = palette.dim
 M.accent = palette.accent
+M.signal = palette.signal
 M.red = palette.red
 M.green = palette.green
 M.yellow = palette.yellow

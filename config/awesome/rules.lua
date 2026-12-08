@@ -1,4 +1,4 @@
--- AwesomeWM 4.3 client rules (based on i3/config and oxwm/rules.lua).
+-- AwesomeWM 4.3 client rules (based on i3/config).
 local awful = require("awful")
 local beautiful = require("beautiful")
 

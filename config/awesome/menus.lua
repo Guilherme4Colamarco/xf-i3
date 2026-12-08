@@ -17,9 +17,10 @@ function M.setup(terminal, colors)
 	menubar.utils.terminal = terminal
 	menubar.show_categories = false
 
-	local modal_bg = colors.alpha(colors.bg, "f0")
-	local card_bg = colors.alpha(colors.surface, "cc")
-	local card_hover_bg = colors.surface
+	local modal_bg = colors.bg
+	local card_bg = colors.surface
+	local card_hover_bg = colors.surface_raised
+	local line_border = colors.border_subtle
 
 	-- =========================================================================
 	-- 1. Context Menu (desktop right-click)
@@ -169,11 +170,12 @@ function M.setup(terminal, colors)
 		return string.format("%.6g", res)
 	end
 
-	local MAX_VISIBLE = 10 -- 2 cols x 5 rows
+	local MAX_VISIBLE = 7 -- single column
 	local filtered_items = {}
 	local selected_idx = 1
 	local last_query = nil
-	local current_mode = "apps"
+	local current_mode = "all"
+	local prev_page_btn, next_page_btn
 	local app_popup
 	local app_prompt_tb = wibox.widget.textbox()
 	local app_footer_tb = wibox.widget.textbox()
@@ -182,11 +184,8 @@ function M.setup(terminal, colors)
 	local move_app_selection
 	local switching_mode = false
 	local app_grid = wibox.widget({
-		forced_num_cols = 2,
-		homogeneous = true,
-		expand = true,
 		spacing = dpi(10),
-		layout = wibox.layout.grid,
+		layout = wibox.layout.fixed.vertical,
 	})
 
 	local function close_app_launcher()
@@ -221,19 +220,20 @@ function M.setup(terminal, colors)
 			awful.spawn.with_shell(
 				string.format("printf '%%s' '%s' | (xclip -selection clipboard 2>/dev/null || xsel -ib 2>/dev/null)", escaped)
 			)
-		elseif entry.kind == "shell" and entry.cmdline then
-			awful.spawn.with_shell(entry.cmdline)
+		elseif entry.kind == "file" and entry.path then
+			awful.spawn({ "xdg-open", entry.path })
 		elseif entry.kind == "web" and entry.url then
 			awful.spawn({ "xdg-open", entry.url })
 		end
 	end
 
 	local mode_defs = {
-		{ id = "apps", prefix = "", label = "󰣆 Apps" },
-		{ id = "windows", prefix = "@", label = "󰖯 Janelas" },
+		{ id = "all", prefix = "", label = "Tudo" },
+		{ id = "apps", prefix = "!sys apps ", label = "󰣆 Apps" },
+		{ id = "windows", prefix = "!sys janelas ", label = "󰖯 Janelas" },
+		{ id = "files", prefix = "!sys arquivos ", label = "󰈔 Arquivos" },
 		{ id = "calc", prefix = "=", label = "󰃬 Calc" },
-		{ id = "shell", prefix = "!", label = "󰆍 Shell" },
-		{ id = "web", prefix = "?", label = "󰖟 Web" },
+		{ id = "bang", prefix = "!", label = "󰖟 Bangs" },
 	}
 	local mode_pills = {}
 	local mode_pills_row = wibox.widget({
@@ -243,7 +243,7 @@ function M.setup(terminal, colors)
 
 	local function make_icon_btn(glyph, tooltip_fn, on_click)
 		local tb = wibox.widget({
-			markup = string.format('<span foreground="%s" font="JetBrainsMono Nerd Font Propo 12">%s</span>', colors.dim, glyph),
+			markup = string.format('<span foreground="%s" font="JetBrainsMono Nerd Font Propo 12">%s</span>', colors.fg, glyph),
 			align = "center",
 			valign = "center",
 			widget = wibox.widget.textbox,
@@ -269,7 +269,7 @@ function M.setup(terminal, colors)
 		end)
 		btn:connect_signal("mouse::leave", function()
 			btn.bg = colors.alpha(colors.bg, "66")
-			tb.markup = string.format('<span foreground="%s" font="JetBrainsMono Nerd Font Propo 12">%s</span>', colors.dim, glyph)
+			tb.markup = string.format('<span foreground="%s" font="JetBrainsMono Nerd Font Propo 12">%s</span>', colors.fg, glyph)
 		end)
 		btn:buttons(gears.table.join(awful.button({}, 1, on_click)))
 		return btn
@@ -296,7 +296,7 @@ function M.setup(terminal, colors)
 				gears.shape.rounded_rect(cr, w, h, dpi(6))
 			end,
 			shape_border_width = dpi(1),
-			shape_border_color = colors.alpha(colors.dim, "44"),
+			shape_border_color = line_border,
 			widget = wibox.container.background,
 		})
 		btn:connect_signal("mouse::enter", function()
@@ -305,7 +305,7 @@ function M.setup(terminal, colors)
 		end)
 		btn:connect_signal("mouse::leave", function()
 			btn.bg = card_bg
-			btn.shape_border_color = colors.alpha(colors.dim, "44")
+			btn.shape_border_color = line_border
 		end)
 		btn:buttons(gears.table.join(awful.button({}, 1, on_click)))
 		return btn
@@ -313,7 +313,7 @@ function M.setup(terminal, colors)
 
 	for _, m in ipairs(mode_defs) do
 		local tb = wibox.widget({
-			markup = string.format('<span foreground="%s" size="small">%s</span>', colors.dim, pango_escape(m.label)),
+			markup = string.format('<span foreground="%s" size="small">%s</span>', colors.fg, pango_escape(m.label)),
 			align = "center",
 			valign = "center",
 			widget = wibox.widget.textbox,
@@ -329,22 +329,22 @@ function M.setup(terminal, colors)
 			},
 			bg = card_bg,
 			shape = function(cr, w, h)
-				gears.shape.rounded_rect(cr, w, h, dpi(8))
+				gears.shape.rounded_rect(cr, w, h, dpi(7))
 			end,
 			shape_border_width = dpi(1),
-			shape_border_color = colors.alpha(colors.dim, "44"),
+			shape_border_color = line_border,
 			widget = wibox.container.background,
 		})
 		pill:connect_signal("mouse::enter", function()
 			if current_mode ~= m.id then
 				pill.bg = card_hover_bg
-				pill.shape_border_color = colors.alpha(colors.accent, "88")
+				pill.shape_border_color = colors.dim
 			end
 		end)
 		pill:connect_signal("mouse::leave", function()
 			if current_mode ~= m.id then
 				pill.bg = card_bg
-				pill.shape_border_color = colors.alpha(colors.dim, "44")
+				pill.shape_border_color = line_border
 			end
 		end)
 		pill:buttons(gears.table.join(awful.button({}, 1, function()
@@ -362,13 +362,13 @@ function M.setup(terminal, colors)
 		for _, m in ipairs(mode_defs) do
 			local p = mode_pills[m.id]
 			if m.id == current_mode then
-				p.root.bg = colors.accent
+				p.root.bg = colors.surface_raised
 				p.root.shape_border_color = colors.accent
-				p.tb.markup = string.format('<span foreground="%s" size="small"><b>%s</b></span>', colors.bg, pango_escape(m.label))
+				p.tb.markup = string.format('<span foreground="%s" size="small"><b>%s</b></span>', colors.accent, pango_escape(m.label))
 			else
 				p.root.bg = card_bg
-				p.root.shape_border_color = colors.alpha(colors.dim, "44")
-				p.tb.markup = string.format('<span foreground="%s" size="small">%s</span>', colors.dim, pango_escape(m.label))
+				p.root.shape_border_color = line_border
+				p.tb.markup = string.format('<span foreground="%s" size="small">%s</span>', colors.fg, pango_escape(m.label))
 			end
 		end
 	end
@@ -376,12 +376,14 @@ function M.setup(terminal, colors)
 	local app_cards = {}
 	local function render_app_cards()
 		render_mode_bar()
+		app_grid:reset()
 		local page_start = math.floor((selected_idx - 1) / MAX_VISIBLE) * MAX_VISIBLE + 1
 		for slot = 1, MAX_VISIBLE do
 			local card = app_cards[slot]
 			local item_idx = page_start + slot - 1
 			local entry = filtered_items[item_idx]
 			if entry then
+				app_grid:add(card.root)
 				card.root.visible = true
 				card.entry_idx = item_idx
 				card.title.markup = string.format(
@@ -394,7 +396,7 @@ function M.setup(terminal, colors)
 				if entry.subtitle and entry.subtitle ~= "" then
 					card.subtitle.markup = string.format(
 						'<span foreground="%s" size="small">%s</span>',
-						colors.dim,
+						colors.fg,
 						pango_escape(entry.subtitle)
 					)
 					card.subtitle.visible = true
@@ -417,13 +419,13 @@ function M.setup(terminal, colors)
 				if item_idx == selected_idx then
 					card.root.bg = card_hover_bg
 					card.root.shape_border_color = colors.accent
-					card.root.shape_border_width = dpi(2)
-					card.icon_bg.bg = colors.alpha(colors.accent, "22")
+					card.root.shape_border_width = dpi(1)
+					card.icon_bg.bg = colors.surface_recessed
 				else
 					card.root.bg = card_bg
-					card.root.shape_border_color = colors.alpha(colors.dim, "55")
+					card.root.shape_border_color = line_border
 					card.root.shape_border_width = dpi(1)
-					card.icon_bg.bg = colors.alpha(colors.bg, "99")
+					card.icon_bg.bg = colors.surface_recessed
 				end
 			else
 				card.root.visible = false
@@ -432,17 +434,19 @@ function M.setup(terminal, colors)
 		end
 
 		local total = #filtered_items
+		prev_page_btn.visible = total > MAX_VISIBLE
+		next_page_btn.visible = total > MAX_VISIBLE
 		if total == 0 then
 			app_footer_tb.markup = string.format(
 				'<span foreground="%s" size="small">Nenhum resultado · Esc fechar</span>',
-				colors.dim
+				colors.fg
 			)
 		else
 			local page = math.floor((selected_idx - 1) / MAX_VISIBLE) + 1
 			local pages = math.max(1, math.ceil(total / MAX_VISIBLE))
 			app_footer_tb.markup = string.format(
 				'<span foreground="%s" size="small">%d/%d · pág. %d/%d · clique ou Enter</span>',
-				colors.dim,
+				colors.fg,
 				selected_idx,
 				total,
 				page,
@@ -512,14 +516,14 @@ function M.setup(terminal, colors)
 				bottom = dpi(8),
 				widget = wibox.container.margin,
 			},
-			forced_width = dpi(312),
+			forced_width = dpi(610),
 			forced_height = dpi(62),
 			bg = card_bg,
 			shape = function(cr, w, h)
-				gears.shape.rounded_rect(cr, w, h, dpi(10))
+				gears.shape.rounded_rect(cr, w, h, dpi(8))
 			end,
 			shape_border_width = dpi(1),
-			shape_border_color = colors.alpha(colors.dim, "55"),
+			shape_border_color = line_border,
 			widget = wibox.container.background,
 		})
 
@@ -546,7 +550,6 @@ function M.setup(terminal, colors)
 			end)
 		))
 		app_cards[slot] = card_obj
-		app_grid:add(card_root)
 	end
 
 	local reload_btn = make_icon_btn("󰑐", nil, function()
@@ -559,12 +562,12 @@ function M.setup(terminal, colors)
 	local close_btn = make_icon_btn("󰅖", nil, function()
 		close_app_launcher()
 	end)
-	local prev_page_btn = make_page_btn("‹ Anterior", function()
+	prev_page_btn = make_page_btn("‹ Anterior", function()
 		if move_app_selection then
 			move_app_selection(-MAX_VISIBLE)
 		end
 	end)
-	local next_page_btn = make_page_btn("Próxima ›", function()
+	next_page_btn = make_page_btn("Próxima ›", function()
 		if move_app_selection then
 			move_app_selection(MAX_VISIBLE)
 		end
@@ -599,12 +602,12 @@ function M.setup(terminal, colors)
 					bottom = dpi(8),
 					widget = wibox.container.margin,
 				},
-				bg = colors.surface,
+				bg = colors.surface_recessed,
 				shape = function(cr, w, h)
-					gears.shape.rounded_rect(cr, w, h, dpi(10))
+					gears.shape.rounded_rect(cr, w, h, dpi(8))
 				end,
 				shape_border_width = dpi(1),
-				shape_border_color = colors.alpha(colors.accent, "88"),
+				shape_border_color = line_border,
 				widget = wibox.container.background,
 			},
 			{
@@ -627,15 +630,17 @@ function M.setup(terminal, colors)
 			forced_width = dpi(640),
 			layout = wibox.layout.fixed.vertical,
 		}),
-		bg = modal_bg,
+		bg = colors.bg,
 		fg = colors.fg,
-		border_color = colors.accent,
-		border_width = dpi(2),
-		placement = awful.placement.centered,
+		border_color = line_border,
+		border_width = dpi(1),
+		placement = function(popup)
+			awful.placement.top(popup, { honor_workarea = true, margins = { top = math.floor(popup.screen.workarea.height * 0.08) } })
+		end,
 		ontop = true,
 		visible = false,
 		shape = function(cr, w, h)
-			gears.shape.rounded_rect(cr, w, h, dpi(14))
+			gears.shape.rounded_rect(cr, w, h, dpi(10))
 		end,
 	})
 	-- Outer padding around popup content
@@ -678,116 +683,89 @@ function M.setup(terminal, colors)
 		return nil
 	end
 
-	filter_items = function(query)
-		local raw = query or ""
-		local prefix = raw:sub(1, 1)
-		local rest = raw:sub(2):gsub("^%s+", "")
-		filtered_items = {}
-
-		if prefix == "@" then
-			current_mode = "windows"
-			local q = rest:lower()
-			for _, c in ipairs(client.get()) do
-				if c.valid and not c.skip_taskbar then
-					local name = c.name or c.class or "Janela"
-					local cls = c.class or ""
-					local tag_name = (c.first_tag and c.first_tag.name) or "?"
-					if q == "" or name:lower():find(q, 1, true) or cls:lower():find(q, 1, true) or tag_name:lower():find(q, 1, true) then
+	local search_serial = 0
+	local search_script = gears.filesystem.get_configuration_dir() .. "lib/launcher_search.py"
+	local function search_async(action, query, serial)
+		awful.spawn.easy_async({ "python3", search_script, action, query }, function(stdout)
+			if serial ~= search_serial or not app_popup.visible then return end
+			local GLib = require("lgi").GLib
+			for line in stdout:gmatch("[^\n]+") do
+				local kind, title, detail, value = line:match("^([^\t]*)\t([^\t]*)\t([^\t]*)\t(.*)$")
+				if kind then
+					kind = GLib.uri_unescape_string(kind)
+					title = GLib.uri_unescape_string(title)
+					detail = GLib.uri_unescape_string(detail)
+					value = GLib.uri_unescape_string(value)
+					if kind and title and detail and value then
 						filtered_items[#filtered_items + 1] = {
-							kind = "window",
-							name = name,
-							subtitle = string.format("Tag %s · %s", tag_name, cls),
-							icon = c.icon,
-							glyph = "󰖯",
-							client = c,
+							kind = kind, name = title, subtitle = detail,
+							url = kind == "web" and value or nil,
+							path = kind == "file" and value or nil,
+							glyph = kind == "file" and "󰈔" or "󰖟",
 						}
 					end
 				end
 			end
-		elseif prefix == "=" then
-			current_mode = "calc"
-			local result = eval_calc(rest)
-			if result then
-				filtered_items[1] = {
-					kind = "calc",
-					name = "= " .. result,
-					subtitle = "Enter para copiar resultado",
-					glyph = "󰃬",
-					value = result,
-				}
-			elseif rest ~= "" then
-				filtered_items[1] = {
-					kind = "none",
-					name = "Expressão incompleta",
-					subtitle = "Ex: =2+2*10 ou =sqrt(144)",
-					glyph = "󰃬",
-				}
-			end
-		elseif prefix == "!" then
-			current_mode = "shell"
-			if rest ~= "" then
-				filtered_items[1] = {
-					kind = "shell",
-					name = rest,
-					subtitle = "Executar comando no shell",
-					glyph = "󰆍",
-					cmdline = rest,
-				}
-			end
-		elseif prefix == "?" then
-			current_mode = "web"
-			if rest ~= "" then
-				filtered_items[1] = {
-					kind = "web",
-					name = "Pesquisar: " .. rest,
-					subtitle = "Abrir no navegador (DuckDuckGo)",
-					glyph = "󰖟",
-					url = "https://duckduckgo.com/?q=" .. url_encode(rest),
-				}
-			end
-		else
-			current_mode = "apps"
-			local q = raw:lower()
-			local scored = {}
-			for _, app in ipairs(all_apps) do
-				local sc = score_app(app, q)
-				if sc then
-					scored[#scored + 1] = { app = app, score = sc }
-				end
-			end
-			table.sort(scored, function(a, b)
-				if a.score ~= b.score then
-					return a.score > b.score
-				end
-				return a.app.search_name < b.app.search_name
-			end)
-			for i = 1, #scored do
-				filtered_items[i] = scored[i].app
-			end
-			if #filtered_items == 0 and raw ~= "" then
-				filtered_items[1] = {
-					kind = "shell",
-					name = "Executar: " .. raw,
-					subtitle = "Nenhum app encontrado · rodar no shell",
-					glyph = "󰆍",
-					cmdline = raw,
-				}
-				filtered_items[2] = {
-					kind = "web",
-					name = "Pesquisar: " .. raw,
-					subtitle = "Abrir no navegador (DuckDuckGo)",
-					glyph = "󰖟",
-					url = "https://duckduckgo.com/?q=" .. url_encode(raw),
-				}
-			end
-		end
+			render_app_cards()
+		end)
+	end
 
-		if raw ~= last_query then
-			selected_idx = 1
-			last_query = raw
-		elseif selected_idx > #filtered_items then
-			selected_idx = math.max(1, #filtered_items)
+	filter_items = function(query)
+		local raw = query or ""
+		search_serial = search_serial + 1
+		local serial = search_serial
+		filtered_items = {}
+		local q = raw:lower()
+		local sys_mode, sys_query = q:match("^!sys%s+(%S+)%s*(.*)$")
+		local bang_mode = raw:sub(1, 1) == "!" and not q:match("^!sys[%s]*$") and not sys_mode
+		local modes = { janelas = "windows", arquivos = "files", apps = "apps" }
+		current_mode = raw:sub(1, 1) == "=" and "calc" or modes[sys_mode] or (raw:sub(1, 1) == "!" and "bang" or "all")
+		if raw:sub(1, 1) == "=" then
+			local result = eval_calc(raw:sub(2))
+			if result then filtered_items[1] = { kind = "calc", name = "= " .. result,
+				subtitle = "Enter para copiar", value = result, glyph = "󰃬" } end
+		elseif sys_mode == "pastas" then
+			local GLib = require("lgi").GLib
+			for _, folder in ipairs({{"Documentos", "DOCUMENTS"}, {"Downloads", "DOWNLOAD"}, {"Imagens", "PICTURES"}}) do
+				local path = GLib.get_user_special_dir(GLib.UserDirectory["DIRECTORY_" .. folder[2]])
+				if path and folder[1]:lower():find(sys_query, 1, true) then
+					filtered_items[#filtered_items + 1] = { kind = "file", name = folder[1], subtitle = path, path = path, glyph = "󰉋" }
+				end
+			end
+		elseif bang_mode then
+			search_async("bang", raw, serial)
+		elseif raw:sub(1, 1) == "!" and not sys_mode then
+			filtered_items[1] = { kind = "hint", name = "!sys arquivos · !sys janelas · !sys apps · !sys pastas", subtitle = "Atalhos do sistema" }
+		else
+			local find_apps = not sys_mode or sys_mode == "apps"
+			local find_windows = not sys_mode or sys_mode == "janelas"
+			local find_files = not sys_mode or sys_mode == "arquivos"
+			local needle = sys_mode and sys_query or q
+			if find_windows then
+				for _, c in ipairs(client.get()) do
+					local name = c.name or c.class or "Janela"
+					if c.valid and not c.skip_taskbar and (name:lower():find(needle, 1, true) or (c.class or ""):lower():find(needle, 1, true)) then
+						filtered_items[#filtered_items + 1] = { kind = "window", name = name, subtitle = "Janela · Tag " .. ((c.first_tag and c.first_tag.name) or "?"), icon = c.icon, client = c }
+					end
+				end
+			end
+			if find_apps then
+				local scored = {}
+				for _, app in ipairs(all_apps) do
+					local score = score_app(app, needle)
+					if score then scored[#scored + 1] = { app = app, score = score } end
+				end
+				table.sort(scored, function(a, b)
+					return a.score == b.score and a.app.search_name < b.app.search_name or a.score > b.score
+				end)
+				for i = 1, math.min(#scored, 8) do filtered_items[#filtered_items + 1] = scored[i].app end
+			end
+			if find_files and needle ~= "" then search_async("files", needle, serial) end
+			if not sys_mode and raw ~= "" then
+				filtered_items[#filtered_items + 1] = { kind = "web", name = "Pesquisar: " .. raw, subtitle = "DuckDuckGo", url = "https://duckduckgo.com/?q=" .. url_encode(raw), glyph = "󰖟" }
+			end
 		end
+		if raw ~= last_query then selected_idx = 1; last_query = raw end
 		render_app_cards()
 	end
 
@@ -795,8 +773,8 @@ function M.setup(terminal, colors)
 		local text = initial_text or ""
 		last_query = nil
 		selected_idx = 1
-		filter_items(text)
 		app_popup.visible = true
+		filter_items(text)
 
 		awful.prompt.run({
 			prompt = "",
@@ -809,15 +787,15 @@ function M.setup(terminal, colors)
 			end,
 			keypressed_callback = function(mod, key)
 				if key == "Down" then
-					move_app_selection(2)
-					return true
-				elseif key == "Up" then
-					move_app_selection(-2)
-					return true
-				elseif key == "Right" or key == "Tab" then
 					move_app_selection(1)
 					return true
-				elseif key == "Left" or key == "ISO_Left_Tab" then
+				elseif key == "Up" then
+					move_app_selection(-1)
+					return true
+				elseif key == "Tab" then
+					move_app_selection(1)
+					return true
+				elseif key == "ISO_Left_Tab" then
 					move_app_selection(-1)
 					return true
 				elseif key == "Next" then
@@ -859,6 +837,7 @@ function M.setup(terminal, colors)
 			return
 		end
 		local function open_modal()
+			awful.spawn.easy_async({ "python3", search_script, "update" }, function() end)
 			local s = awful.screen.focused()
 			app_popup.screen = s
 			start_launcher_prompt("")
@@ -972,10 +951,10 @@ function M.setup(terminal, colors)
 			forced_height = dpi(116),
 			bg = card_bg,
 			shape = function(cr, w, h)
-				gears.shape.rounded_rect(cr, w, h, dpi(12))
+				gears.shape.rounded_rect(cr, w, h, dpi(8))
 			end,
 			shape_border_width = dpi(1),
-			shape_border_color = colors.alpha(colors.dim, "55"),
+			shape_border_color = line_border,
 			widget = wibox.container.background,
 		})
 
@@ -1022,13 +1001,13 @@ function M.setup(terminal, colors)
 		}),
 		bg = modal_bg,
 		fg = colors.fg,
-		border_color = colors.accent,
-		border_width = dpi(2),
+		border_color = line_border,
+		border_width = dpi(1),
 		placement = awful.placement.centered,
 		ontop = true,
 		visible = false,
 		shape = function(cr, w, h)
-			gears.shape.rounded_rect(cr, w, h, dpi(14))
+			gears.shape.rounded_rect(cr, w, h, dpi(10))
 		end,
 	})
 
@@ -1141,13 +1120,13 @@ function M.setup(terminal, colors)
 		}),
 		bg = modal_bg,
 		fg = colors.fg,
-		border_color = colors.accent,
-		border_width = dpi(2),
+		border_color = line_border,
+		border_width = dpi(1),
 		placement = awful.placement.centered,
 		ontop = true,
 		visible = false,
 		shape = function(cr, w, h)
-			gears.shape.rounded_rect(cr, w, h, dpi(14))
+			gears.shape.rounded_rect(cr, w, h, dpi(10))
 		end,
 	})
 
@@ -1238,13 +1217,13 @@ function M.setup(terminal, colors)
 		}),
 		bg = modal_bg,
 		fg = colors.fg,
-		border_color = colors.accent,
-		border_width = dpi(2),
+		border_color = line_border,
+		border_width = dpi(1),
 		placement = awful.placement.centered,
 		ontop = true,
 		visible = false,
 		shape = function(cr, w, h)
-			gears.shape.rounded_rect(cr, w, h, dpi(12))
+			gears.shape.rounded_rect(cr, w, h, dpi(10))
 		end,
 	})
 

@@ -3,6 +3,9 @@
 i3-wm
 i3status
 python
+python-xlib
+python-pillow
+xclip
 xorg-xprop
 xorg-xset
 pavucontrol
@@ -48,6 +51,9 @@ papirus-icon-theme
 qt6ct
 noto-fonts
 ttf-jetbrains-mono-nerd
+ttf-space-mono-nerd
+# UI sans + dot-matrix display fonts used by the industrial theme:
+# otf-space-grotesk (installed) and Doto.ttf in ~/.local/share/fonts/
 xdg-desktop-portal-gtk
 xdg-terminal-exec
 # terminal
@@ -62,6 +68,9 @@ fastfetch
 neovim
 yazi
 cava
+# shared status bar (X11 + Wayland)
+quickshell
+qt6-imageformats
 # mango (Wayland session): compositor + Wayland helpers
 mangowm
 awww

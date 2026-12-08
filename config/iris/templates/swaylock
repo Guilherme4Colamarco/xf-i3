@@ -3,21 +3,21 @@
 daemonize
 show-failed-attempts
 ignore-empty-password
-font=JetBrainsMono Nerd Font Propo SemiBold
-font-size=22
-indicator-radius=90
-indicator-thickness=10
+font=Doto Bold
+font-size=26
+indicator-radius=96
+indicator-thickness=6
 color={bg.strip}
-inside-color={bg.strip}e6
-inside-clear-color={surface.strip}e6
-inside-ver-color={surface.strip}e6
-inside-wrong-color={red.strip}e6
-ring-color={accent.strip}
+inside-color={surface_recessed.strip}f2
+inside-clear-color={surface_raised.strip}f2
+inside-ver-color={surface.strip}f2
+inside-wrong-color={signal.strip}e6
+ring-color={border_subtle.strip}
 ring-clear-color={green.strip}
-ring-ver-color={yellow.strip}
-ring-wrong-color={red.strip}
-key-hl-color={yellow.strip}
-bs-hl-color={red.strip}
+ring-ver-color={accent.strip}
+ring-wrong-color={signal.strip}
+key-hl-color={signal.strip}
+bs-hl-color={dim.strip}
 line-color=00000000
 line-clear-color=00000000
 line-ver-color=00000000
@@ -26,4 +26,4 @@ separator-color=00000000
 text-color={fg.strip}
 text-clear-color={fg.strip}
 text-ver-color={fg.strip}
-text-wrong-color={bg.strip}
+text-wrong-color=f4f4f2

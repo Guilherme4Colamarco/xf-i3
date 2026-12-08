@@ -1,12 +1,16 @@
 /* iris -> rofi. Importado por ~/.config/rofi/config.rasi. */
 * {
-    bg:      {bg};
-    surface: {surface};
-    fg:      {fg};
-    dim:     {dim};
-    accent:  {accent};
-    on-accent: {bg};
-    bg-glass: {bg}D1;
-    surface-glass: {surface}B3;
-    urgent:  {red};
+    bg:               {bg};
+    surface:          {surface};
+    surface-raised:   {surface_raised};
+    surface-recessed: {surface_recessed};
+    border-subtle:    {border_subtle};
+    fg:               {fg};
+    dim:              {dim};
+    accent:           {accent};
+    signal:           {signal};
+    on-accent:        {bg};
+    bg-glass:         {bg}FA;
+    surface-glass:    {surface_recessed}FF;
+    urgent:           {signal};
 }

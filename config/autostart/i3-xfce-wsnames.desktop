@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=i3 workspace names on panel
-Comment=Syncs i3 workspace names to the XFCE panel pager
-Exec=/home/geko/.local/bin/i3-xfce-wsnames
-Icon=preferences-desktop-workspaces
-OnlyShowIn=XFCE;
-Terminal=false

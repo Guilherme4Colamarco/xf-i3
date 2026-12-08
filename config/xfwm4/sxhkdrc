@@ -1,5 +1,5 @@
 # Atalhos de aplicativos do rice na sessão XFCE + xfwm4.
-# Iniciado pelo bin/rice-wm apenas quando RICE_WM=xfwm4 (não roda no i3).
+# Iniciado por xfwm4-sxhkd.desktop apenas na sessão XFCE + xfwm4 (não roda no i3).
 
 # terminal e gerenciador de arquivos (apps preferidos do XFCE)
 super + Return

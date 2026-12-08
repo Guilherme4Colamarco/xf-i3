@@ -1,0 +1,25 @@
+singleton Theme 1.0 Theme.qml
+singleton Backend 1.0 Backend.qml
+TactileSurface 1.0 TactileSurface.qml
+DotMeter 1.0 DotMeter.qml
+Capsule 1.0 Capsule.qml
+PillButton 1.0 PillButton.qml
+LevelPill 1.0 LevelPill.qml
+MangoWorkspaces 1.0 MangoWorkspaces.qml
+I3Workspaces 1.0 I3Workspaces.qml
+Sidebar 1.0 Sidebar.qml
+Notifications 1.0 Notifications.qml
+ClipboardPopup 1.0 ClipboardPopup.qml
+WallpaperPopup 1.0 WallpaperPopup.qml
+LauncherPopup 1.0 LauncherPopup.qml
+PowerPopup 1.0 PowerPopup.qml
+LayoutPopup 1.0 LayoutPopup.qml
+KeybindsPopup 1.0 KeybindsPopup.qml
+QuickControlsPopup 1.0 QuickControlsPopup.qml
+Osd 1.0 Osd.qml
+WaylandOverlay 1.0 WaylandOverlay.qml
+X11Overlay 1.0 X11Overlay.qml
+OverlayPanel 1.0 OverlayPanel.qml
+X11FocusOverlay 1.0 X11FocusOverlay.qml
+SidebarBody 1.0 SidebarBody.qml
+X11Sidebar 1.0 X11Sidebar.qml

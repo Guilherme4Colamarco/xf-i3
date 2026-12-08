@@ -20,9 +20,14 @@ elif has swaybg && [ -f "$wall" ]; then
     swaybg -m fill -i "$wall" &
 fi
 
-if has mangobar; then mangobar & elif has waybar; then waybar & fi
-has mako && mako -c "$iris/mako" &
+if has quickshell; then
+    quickshell &
+else
+    if has mangobar; then mangobar & elif has waybar; then waybar & fi
+    has mako && mako -c "$iris/mako" &
+fi
 has nm-applet && nm-applet --indicator &
 [ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ] && /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
 has thunar && thunar --daemon &
 has wl-paste && has cliphist && wl-paste --watch cliphist store &
+has solaar && solaar -w hide &

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # i3-autostart: idempotent session startup for standalone i3.
-# Starts core i3 helpers (picom, iris-wall, i3-dynamic-ws, skippy-xd) plus
+# Starts core i3 helpers (picom, iris-wall, i3-dynamic-ws) plus
 # selected lightweight XFCE/tray services without running xfce4-panel or xfdesktop.
 set -uo pipefail
 
@@ -35,19 +35,27 @@ fi
 # Dynamic workspaces (1..9 sequential)
 run_once_match "i3-dynamic-ws" "$HOME/.local/bin/i3-dynamic-ws"
 
-# Overview daemon (skippy-xd)
-if command -v skippy-xd >/dev/null 2>&1 && ! pgrep -u "$UID" -f 'skippy-xd --start-daemon' >/dev/null 2>&1; then
-    DISPLAY="${DISPLAY%.0}" skippy-xd --start-daemon >/dev/null 2>&1 &
-fi
-
 # Caffeine: inhibit screen lock/DPMS by default (idempotent; safe to re-run)
 [[ -x "$HOME/.local/bin/caffeine" ]] && "$HOME/.local/bin/caffeine" on >/dev/null 2>&1
 
-# Notifications, polkit, power, clipboard, tray applets, Thunar daemon
-run_once_match "xfce4-notifyd" /usr/lib/xfce4/notifyd/xfce4-notifyd
+# Notifications, clipboard, polkit, power, tray applets, Thunar daemon
+if command -v quickshell >/dev/null 2>&1 && quickshell --no-duplicate --daemonize; then
+    # Quickshell takes over the D-Bus name after its notification server is ready.
+    if command -v cliphist >/dev/null 2>&1 && command -v xclip >/dev/null 2>&1 \
+        && [[ -x "$HOME/.local/bin/x11-cliphist-watch" ]] \
+        && python3 -c 'import Xlib.ext.xfixes' >/dev/null 2>&1; then
+        run_once_match "x11-cliphist-watch" "$HOME/.local/bin/x11-cliphist-watch"
+    else
+        run_once xfce4-clipman xfce4-clipman
+    fi
+else
+    systemctl --user start xfce4-notifyd.service 2>/dev/null \
+        || run_once xfce4-notifyd /usr/lib/xfce4/notifyd/xfce4-notifyd
+    run_once xfce4-clipman xfce4-clipman
+fi
 run_once_match "polkit-gnome-authentication-agent-1" /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
 run_once_match "xfce4-power-manager" xfce4-power-manager
-run_once xfce4-clipman xfce4-clipman
 run_once nm-applet nm-applet
 run_once_match "blueman-applet" blueman-applet
 run_once_match "thunar --daemon" thunar --daemon
+run_once_match "(^|/)solaar( |$)" solaar -w hide

@@ -337,12 +337,6 @@ in
         exec = "${riceScripts}/bin/i3-dynamic-ws";
         icon = "preferences-desktop-workspaces";
       };
-      "autostart/i3-xfce-wsnames.desktop".text = mkAutostart {
-        name = "Nomes de workspace do i3 no painel";
-        comment = "Sincroniza os nomes dos workspaces do i3 com o pager do XFCE";
-        exec = "${riceScripts}/bin/i3-xfce-wsnames";
-        icon = "preferences-desktop-workspaces";
-      };
       "autostart/skippy-xd.desktop".text = mkAutostart {
         name = "Overview (skippy-xd)";
         comment = "Daemon do overview: guarda miniaturas das janelas para o Super+Tab";
@@ -356,9 +350,6 @@ in
         icon = "preferences-desktop-screensaver";
       };
     }
-    // lib.mapAttrs' (name: _: lib.nameValuePair "oxwm/${name}" {
-      source = ../../config/oxwm + "/${name}";
-    }) (builtins.readDir ../../config/oxwm)
     // lib.optionalAttrs cfg.enableTerminalStack {
       "kitty/kitty.conf".source = ../../config/kitty/kitty.conf;
       "kitty/current-font.conf".text = ''

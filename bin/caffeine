@@ -3,7 +3,7 @@
 #
 #   caffeine toggle   liga/desliga
 #   caffeine on|off   força um estado
-#   caffeine status   imprime o texto para a barra do oxwm
+#   caffeine status   imprime o estado atual para barras/scripts
 set -uo pipefail
 
 STATE="${XDG_RUNTIME_DIR:-/tmp}/caffeine.on"

@@ -11,33 +11,33 @@ local titlebar_dir = default_dir .. "/titlebar"
 local theme = {}
 
 -- Typography
-theme.font = "JetBrainsMono Nerd Font Propo SemiBold 11"
-theme.hotkeys_font = "JetBrainsMono Nerd Font Propo SemiBold 11"
-theme.hotkeys_description_font = "JetBrainsMono Nerd Font Propo 10.5"
+theme.font = "Space Grotesk SemiBold 10.5"
+theme.hotkeys_font = "SpaceMono Nerd Font Bold 10.5"
+theme.hotkeys_description_font = "Space Grotesk 10.5"
 
 -- Base palette
 theme.bg_normal = c.bg
-theme.bg_focus = c.surface
-theme.bg_urgent = c.red
-theme.bg_minimize = c.bg
-theme.bg_systray = c.bg
+theme.bg_focus = c.surface_raised
+theme.bg_urgent = c.signal
+theme.bg_minimize = c.surface_recessed
+theme.bg_systray = c.surface_recessed
 
 theme.fg_normal = c.fg
 theme.fg_focus = c.accent
-theme.fg_urgent = c.bg
+theme.fg_urgent = c.fg
 theme.fg_minimize = c.dim
 
 -- Gaps & Borders
-theme.useless_gap = dpi(6)
+theme.useless_gap = dpi(8)
 theme.gap_single_client = true
-theme.border_width = dpi(3)
-theme.border_normal = c.dim
+theme.border_width = dpi(2)
+theme.border_normal = c.border_subtle
 theme.border_focus = c.accent
 theme.border_marked = c.yellow
 
 -- Lateral Wibar & Systray
-theme.wibar_width = dpi(66)
-theme.wibar_bg = c.alpha(c.bg, "e8")
+theme.wibar_width = dpi(68)
+theme.wibar_bg = c.bg
 theme.wibar_fg = c.fg
 theme.systray_icon_spacing = dpi(6)
 
@@ -65,56 +65,56 @@ theme.tasklist_plain_task_name = true
 -- Menu
 theme.menu_height = dpi(32)
 theme.menu_width = dpi(210)
-theme.menu_border_width = dpi(2)
-theme.menu_border_color = c.accent
-theme.menu_bg_normal = c.alpha(c.bg, "f0")
+theme.menu_border_width = dpi(1)
+theme.menu_border_color = c.border_subtle
+theme.menu_bg_normal = c.bg
 theme.menu_fg_normal = c.fg
-theme.menu_bg_focus = c.surface
+theme.menu_bg_focus = c.surface_raised
 theme.menu_fg_focus = c.accent
 theme.menu_submenu_icon = nil
 
 -- Menubar
-theme.menubar_bg_normal = c.alpha(c.bg, "f0")
+theme.menubar_bg_normal = c.bg
 theme.menubar_fg_normal = c.fg
-theme.menubar_bg_focus = c.surface
+theme.menubar_bg_focus = c.surface_raised
 theme.menubar_fg_focus = c.accent
-theme.menubar_border_color = c.accent
-theme.menubar_border_width = dpi(2)
+theme.menubar_border_color = c.border_subtle
+theme.menubar_border_width = dpi(1)
 
 -- Notifications (naughty)
-theme.notification_bg = c.alpha(c.bg, "f0")
+theme.notification_bg = c.bg
 theme.notification_fg = c.fg
-theme.notification_border_color = c.accent
-theme.notification_border_width = dpi(2)
-theme.notification_max_width = dpi(460)
-theme.notification_icon_size = dpi(54)
+theme.notification_border_color = c.border_subtle
+theme.notification_border_width = dpi(1)
+theme.notification_max_width = dpi(440)
+theme.notification_icon_size = dpi(50)
 theme.notification_shape = function(cr, w, h)
-	gears.shape.rounded_rect(cr, w, h, dpi(12))
+	gears.shape.rounded_rect(cr, w, h, dpi(10))
 end
 
 -- Hotkeys popup
-theme.hotkeys_bg = c.alpha(c.bg, "f2")
+theme.hotkeys_bg = c.bg
 theme.hotkeys_fg = c.fg
-theme.hotkeys_border_color = c.accent
-theme.hotkeys_border_width = dpi(2)
-theme.hotkeys_modifiers_fg = c.yellow
-theme.hotkeys_label_bg = c.accent
-theme.hotkeys_label_fg = c.bg
+theme.hotkeys_border_color = c.border_subtle
+theme.hotkeys_border_width = dpi(1)
+theme.hotkeys_modifiers_fg = c.accent
+theme.hotkeys_label_bg = c.surface_raised
+theme.hotkeys_label_fg = c.accent
 theme.hotkeys_group_margin = dpi(18)
 
 -- Tooltips
-theme.tooltip_bg = c.alpha(c.surface, "f2")
+theme.tooltip_bg = c.surface_raised
 theme.tooltip_fg = c.fg
-theme.tooltip_border_color = c.accent
+theme.tooltip_border_color = c.border_subtle
 theme.tooltip_border_width = dpi(1)
 theme.tooltip_shape = function(cr, w, h)
-	gears.shape.rounded_rect(cr, w, h, dpi(8))
+	gears.shape.rounded_rect(cr, w, h, dpi(7))
 end
 
 -- Calendar popup
-theme.calendar_month_bg_color = c.alpha(c.bg, "f2")
-theme.calendar_month_border_color = c.accent
-theme.calendar_month_border_width = dpi(2)
+theme.calendar_month_bg_color = c.bg
+theme.calendar_month_border_color = c.border_subtle
+theme.calendar_month_border_width = dpi(1)
 theme.calendar_header_fg_color = c.accent
 theme.calendar_weekday_fg_color = c.dim
 theme.calendar_normal_fg_color = c.fg
@@ -127,22 +127,28 @@ theme.titlebar_fg_normal = c.dim
 theme.titlebar_bg_focus = c.bg
 theme.titlebar_fg_focus = c.fg
 
+-- Tab strips in Max and Mstab
+theme.tabbar_bg_normal = c.surface
+theme.tabbar_fg_normal = c.fg
+theme.tabbar_bg_focus = c.accent
+theme.tabbar_fg_focus = c.bg
+theme.tabbar_size = dpi(29)
+theme.mstab_border_radius = dpi(8)
+
 -- Recolored built-in layout icons
 theme.layout_tile = gears.color.recolor_image(layouts_dir .. "/tilew.png", c.accent)
 theme.layout_floating = gears.color.recolor_image(layouts_dir .. "/floatingw.png", c.accent)
-theme.layout_max = gears.color.recolor_image(layouts_dir .. "/maxw.png", c.accent)
--- Custom layouts (names: carousel, treetile, centered, mstab, cascade, cascadetile)
+theme["layout_max+abas"] = gears.color.recolor_image(layouts_dir .. "/maxw.png", c.accent)
+-- Custom layouts (names: carousel, treetile, centered, mstab)
 local lib_icons = require("gears.filesystem").get_configuration_dir() .. "lib/bling/icons/layouts"
 theme.layout_carousel = gears.color.recolor_image(layouts_dir .. "/fairhw.png", c.accent)
 theme.layout_treetile = gears.color.recolor_image(layouts_dir .. "/dwindlew.png", c.accent)
 theme.layout_centered = gears.color.recolor_image(lib_icons .. "/centered.png", c.accent)
 theme.layout_mstab = gears.color.recolor_image(lib_icons .. "/mstab.png", c.accent)
-theme.layout_cascade = gears.color.recolor_image(layouts_dir .. "/magnifierw.png", c.accent)
-theme.layout_cascadetile = gears.color.recolor_image(layouts_dir .. "/tileleftw.png", c.accent)
 
 -- Recolored built-in titlebar icons
 theme.titlebar_close_button_normal = gears.color.recolor_image(titlebar_dir .. "/close_normal.png", c.dim)
-theme.titlebar_close_button_focus = gears.color.recolor_image(titlebar_dir .. "/close_focus.png", c.red)
+theme.titlebar_close_button_focus = gears.color.recolor_image(titlebar_dir .. "/close_focus.png", c.signal)
 
 theme.titlebar_maximized_button_normal_inactive = gears.color.recolor_image(titlebar_dir .. "/maximized_normal_inactive.png", c.dim)
 theme.titlebar_maximized_button_focus_inactive = gears.color.recolor_image(titlebar_dir .. "/maximized_focus_inactive.png", c.accent)

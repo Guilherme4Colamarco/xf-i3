@@ -1,28 +1,30 @@
 # iris -> mako. Rendered to ~/.cache/iris/mako; mango's autostart runs
 # `mako -c ~/.cache/iris/mako`. Edit this template, not the copy.
-# Style follows the awesome naughty theme (theme.lua notification_*).
-font=JetBrainsMono Nerd Font Propo SemiBold 13
+font=Space Grotesk Medium 12
 anchor=top-right
 layer=overlay
 margin=12
 padding=14
-width=500
+width=440
 height=220
-max-icon-size=62
+max-icon-size=56
 icon-location=left
-border-size=2
-border-radius=14
+border-size=1
+border-radius=10
 default-timeout=6000
 max-visible=5
 
-background-color={bg}f0
+background-color={bg}fa
 text-color={fg}
-border-color={accent}
-progress-color=over {surface}
+border-color={border_subtle}
+progress-color=over {surface_recessed}
 
 [urgency=low]
-border-color={dim}
+border-color={border_subtle}
+
+[urgency=normal]
+border-color={accent}
 
 [urgency=critical]
-border-color={red}
+border-color={signal}
 default-timeout=0

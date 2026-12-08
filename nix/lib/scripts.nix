@@ -40,9 +40,7 @@ let
     "i3-ws"
     "i3-dynamic-ws"
     "i3-desktop-mode"
-    "i3-xfce-wsnames"
     "rice-config"
-    "oxwm-session"
     "caffeine"
   ];
 in

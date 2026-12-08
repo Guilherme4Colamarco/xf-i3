@@ -143,7 +143,14 @@ else
 fi
 
 # 2. paleta + templates
-iris "${mode_flag[@]}" "$img" >/dev/null
+palette_bin="$(dirname "$(realpath "$0")")/iris-palette"
+if [[ -x "$palette_bin" ]]; then
+    "$palette_bin" "${mode_flag[@]}" "$img" >/dev/null
+elif command -v iris-palette >/dev/null 2>&1; then
+    iris-palette "${mode_flag[@]}" "$img" >/dev/null
+else
+    iris "${mode_flag[@]}" "$img" >/dev/null
+fi
 if [[ -n "$rice_config" ]]; then
     "$rice_config" --render-i3-bar
 fi
@@ -184,12 +191,13 @@ surface=$(jq -r '.surface' "$CACHE/colors.json")
 fg=$(jq -r '.fg' "$CACHE/colors.json")
 dim=$(jq -r '.dim' "$CACHE/colors.json")
 accent=$(jq -r '.accent' "$CACHE/colors.json")
+border_subtle=$(jq -r '.border_subtle // .dim' "$CACHE/colors.json")
 mkdir -p "$sdir/xfwm4"
 cat > "$sdir/xfwm4/themerc" <<EOF
 active_text_color=$fg
 inactive_text_color=$dim
 active_border_color=$accent
-inactive_border_color=$surface
+inactive_border_color=$border_subtle
 active_color_1=$bg
 active_color_2=$bg
 inactive_color_1=$surface
@@ -226,7 +234,7 @@ for side in top-left top-right; do
 done
 for side in left right bottom bottom-left bottom-right; do
     write_solid_xpm "$sdir/xfwm4/${side}-active.xpm" 2 2 "$accent"
-    write_solid_xpm "$sdir/xfwm4/${side}-inactive.xpm" 2 2 "$surface"
+    write_solid_xpm "$sdir/xfwm4/${side}-inactive.xpm" 2 2 "$border_subtle"
 done
 xfconf-query -c xfwm4 -p /general/theme -n -t string -s "$slot"
 
@@ -259,9 +267,6 @@ pkill -USR1 -x kitty 2>/dev/null || true
 # variáveis universais: todo fish aberto troca de cor na hora
 command -v fish >/dev/null && fish -c "source $CACHE/colors.fish" || true
 mkdir -p "$HOME/.config/btop/themes" && install -m 644 "$CACHE/btop.theme" "$HOME/.config/btop/themes/iris.theme"
-# oxwm: separate colors file (config.lua does require("colors")); applies after Mod+Shift+R
-oxwm_config="${XDG_CONFIG_HOME:-$HOME/.config}/oxwm"
-install -Dm644 "$CACHE/oxwm-colors.lua" "$oxwm_config/colors.lua"
 # overview (skippy-xd): cores ao vivo se o daemon estiver rodando
 mkdir -p "$HOME/.config/skippy-xd" && install -m 644 "$CACHE/skippy-xd.rc" "$HOME/.config/skippy-xd/skippy-xd.rc"
 if command -v skippy-xd >/dev/null && pgrep -f 'skippy-xd --start-daemon' >/dev/null; then
